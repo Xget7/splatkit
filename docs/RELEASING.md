@@ -22,6 +22,7 @@ Android and React Native tags are automated; the iOS release upload below create
    If it does not, it publishes with provenance, tags and releases.
 
 Both publish steps are no-ops when the version did not move, so an ordinary merge is safe.
+An Android bump also updates the version named in `README.md`, `AGENTS.md` and `packages/splatkit-android/README.md`.
 The npm publisher serializes runs from current `main`, rejects registry errors, and repairs missing tags/releases against npm's recorded source commit on retry.
 
 ### The `latest` dist-tag
@@ -55,7 +56,7 @@ Then, in one pull request:
 
 1. Set the binary target's `url` and `checksum` in `Package.swift` to the new tag and the printed checksum.
 2. Set the same version and checksum in `packages/react-native-splatkit/scripts/ios-xcframework.json`, which the npm package fetches at `prepack`.
-3. Update the version named in `README.md` and in both iOS READMEs.
+3. Update the version named in `README.md`, `AGENTS.md` and `packages/splatkit-ios/distribution/README.md`.
 
 Merge it and wait for `mirror.yml`, then create the release the URL now points at.
 Swift Package Manager reads `Package.swift` at the tag, so tagging before the mirror lands the new checksum points the release at its own predecessor.
