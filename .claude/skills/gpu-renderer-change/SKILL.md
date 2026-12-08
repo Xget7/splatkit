@@ -46,7 +46,7 @@ Done when each server has answered or its failure is noted.
    Done when every item on both backends has a citation and a floor verdict.
 
 4. **Plan.** Record the implementation plan in the PR description, using [design-doc-template.md](design-doc-template.md) as a checklist.
-   Follow [CONTRIBUTING.md](../../../CONTRIBUTING.md#what-a-pull-request-needs): this repository keeps decisions in PR descriptions and code comments, without separate planning documents.
+   This repository keeps decisions in PR descriptions and code comments, without separate planning documents ([AGENTS.md](../../../AGENTS.md#working-on-splatkit-itself)).
    The hypothesis names a metric, a scene, a pose and the number it expects to move on each reference phone, for example "sort drops from 6.1 to 4 ms on lioness at the orbit start on both phones".
    Done when every template section is filled for both backends, every API in it is grounded, and the plan fits the user-authorized scope.
 

@@ -2,7 +2,7 @@
 """Plan/run the same declared GPU experiment on Metal or Vulkan; compare offline.
 
 Uses prepared builds and existing platform runners. No build, checkout or implicit target selection.
-Timing, timeline and power are separate experiments; native frame capture follows docs/GPU_PROFILING.md.
+Timing, timeline and power are separate experiments; native frame capture follows docs/GPU_CAPTURE.md.
 """
 
 import argparse

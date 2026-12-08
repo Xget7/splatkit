@@ -1,7 +1,7 @@
 /**
  * The example world: one `.lodsplat` file, the detail tree built offline by
  * `scripts/prepare-world.sh --lod`, and its walk collider. Both sit in the app's files
- * directory; README.md says how to copy them there.
+ * directory; AGENTS.md at the repository root says how to copy them there.
  *
  * @format
  */

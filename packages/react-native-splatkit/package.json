@@ -80,6 +80,7 @@
     "SplatKitReactNative.podspec",
     "react-native.config.js",
     "README.md",
+    "AGENTS.md",
     "CHANGELOG.md"
   ]
 }

@@ -161,7 +161,7 @@ const FLIGHT_SECONDS = ROUTE_SECONDS * 2;
 type Props = Readonly<{
   /**
    * The absolute directory the worlds and the collider are copied into, set by MainActivity
-   * on Android and SceneDelegate on iOS; see README.md.
+   * on Android and SceneDelegate on iOS.
    */
   filesPath: string;
 }>;

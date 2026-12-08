@@ -33,7 +33,7 @@ def broken_links(page):
 class DocLinksTest(unittest.TestCase):
     def test_relative_links_resolve(self):
         pages = tracked_pages()
-        self.assertIn("docs/ARCHITECTURE.md", pages)
+        self.assertIn("AGENTS.md", pages)
         for page in pages:
             with self.subTest(page=page):
                 self.assertEqual(broken_links(page), [])
