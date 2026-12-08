@@ -110,7 +110,7 @@ export type RenderOptions = Readonly<{
   shDegree: SHDegree;
 }>;
 
-/** Immutable collider transaction. An empty requestId releases walk mode. */
+/** Immutable collider transaction. A loaded collider stays until the world is replaced. */
 export type ColliderRequest = Readonly<{
   requestId: string;
   /** Absolute, readable local path to a collider GLB. */

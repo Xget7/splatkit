@@ -140,6 +140,9 @@ No physical power capture or export-schema validation is established by host tes
 | Native LOD, visibility, radix, indirect draw | Implemented | Implemented |
 | Source and completed draw counts | Public stats | Public stats |
 | First successful GPU world-frame callback | Public delegate | Public `onWorldFrameReady` listener |
+| Terminal GPU failure callback | `splatView(_:gpuFailed:)` | `onGpuFailed` listener |
+| Part labels, highlight and picking; orbit limits and framing; reveal; drawn-frame queries | C++ `SplatEngine` only | C++ `SplatEngine` only |
+| Scene backdrop | C++ `SplatEngine` with the Metal renderer | Not implemented |
 | Scripted look-at with explicit up vector | Public API | Public API |
 | Orbit: anchor, dolly, focus, animated turn | Public API; scripted 360 on a physical iPhone | Public API |
 | Quality presets | Individual properties | `RenderQuality` presets |
