@@ -39,11 +39,15 @@ Precedence on availability: the header, then the specification, then the referen
 
 ### Other findings
 
-- Subgroup ballot loses keys in the radix histogram, so the histogram uses workgroup atomics ([ARCHITECTURE.md](../../ARCHITECTURE.md), Sort row).
-- An sRGB swapchain attachment cost about 40 % of the frame, so the swapchain is UNORM unless linear blending is on ([ARCHITECTURE.md](../../ARCHITECTURE.md), Present row).
+- Subgroup ballot loses keys in the radix histogram, so the histogram uses workgroup atomics ([radix_histogram.comp](../../../packages/splatkit-android/src/main/cpp/rendering/vulkan/sort/radix_histogram.comp)).
+- An sRGB swapchain attachment cost about 40 % of the frame, so the swapchain is UNORM unless linear blending is on ([VulkanSwapchain.cpp](../../../packages/splatkit-android/src/main/cpp/rendering/vulkan/presentation/VulkanSwapchain.cpp)).
 - With an identity pre-transform on the rotated display, SurfaceFlinger composited the app layer on the GPU (`dumpsys SurfaceFlinger`: CLIENT, ROT_90); pre-rotated, it is DEVICE with no transform (2026-10-20).
   On kitchen 500k in landscape that moved 37.6 and 37.7 fps to 37.9 and 38.0, GPU 26.2 and 26.3 ms to 26.1 and 26.0 ms.
   Method: [Android pre-rotation guide](https://developer.android.com/games/optimize/vulkan-prerotation); `currentExtent` comes in the window's orientation, the swapchain images take the swapped size.
+- SH storage experiment: `-DSPLATKIT_VULKAN_SH8=ON`, or `./gradlew :app:assembleRelease -PsplatkitVulkanSh8=true` from `apps/android-dev`, stores SH in 8 bits and defaults off.
+  Degree 1 saves 4 bytes per splat and degree 3 saves 40; the quantization is lossy, and visual and FPS acceptance are unvalidated.
+- Visibility scratch is `80*capacity+64` bytes across two slots and radix adds about 132 MB at 4M; source capacity obeys `maxStorageBufferRange/32`, so 10M is not guaranteed.
+  Survivor overflow above 4M zeros the draw with diagnostics.
 
 ## Pipeline cache
 

@@ -7,7 +7,6 @@ Read the target backend's findings before proposing, implementing or delegating 
 | Vulkan capabilities and device findings | [Vulkan](vulkan/README.md), including [Mi 9 saturation masking](vulkan/README.md#front-to-back-saturation-masking) |
 | Metal capabilities and limits | [Metal](metal/README.md) |
 | Historical measurements and rejected experiments | [Benchmarks](../BENCHMARKS.md) |
-| Pipeline and stage source links | [Architecture](../ARCHITECTURE.md) |
 | Repeatable comparisons | [Profiling](../GPU_PROFILING.md) |
 
 ## Before implementation

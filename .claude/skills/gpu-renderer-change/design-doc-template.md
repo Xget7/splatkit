@@ -1,6 +1,6 @@
 # GPU change checklist
 
-Use these sections in the PR description as needed; decisions follow [CONTRIBUTING.md](../../../CONTRIBUTING.md#what-a-pull-request-needs).
+Use these sections in the PR description as needed; decisions live in the PR description and in code comments ([AGENTS.md](../../../AGENTS.md#working-on-splatkit-itself)).
 Keep the PR template's Summary, Evidence and Merge Danger headings.
 
 ## <Change name>
