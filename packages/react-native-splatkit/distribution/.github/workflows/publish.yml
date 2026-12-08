@@ -63,7 +63,13 @@ jobs:
         run: |
           # npm may already have accepted the version before a previous job failed. Its
           # gitHead identifies the published source, even if main moved before this retry.
-          sha=$(npm view "$NAME@$VERSION" gitHead)
+          # The registry lists a version up to two minutes after `npm publish` returns.
+          sha=""
+          for ((attempt = 1; attempt <= REGISTRY_ATTEMPTS; attempt++)); do
+            sha=$(npm view "$NAME@$VERSION" gitHead 2>/dev/null || true)
+            if [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then break; fi
+            sleep "$REGISTRY_WAIT_SECONDS"
+          done
           if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::npm did not report a release commit for $NAME@$VERSION"
             exit 1
@@ -83,3 +89,5 @@ jobs:
           NAME: ${{ steps.state.outputs.name }}
           VERSION: ${{ steps.state.outputs.version }}
           GH_TOKEN: ${{ github.token }}
+          REGISTRY_ATTEMPTS: 30
+          REGISTRY_WAIT_SECONDS: 10
