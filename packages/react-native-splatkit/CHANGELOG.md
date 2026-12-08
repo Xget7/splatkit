@@ -3,7 +3,9 @@
 Notable changes to the SplatKit React Native package.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions before 1.0 may break APIs.
 
-## Unreleased
+## [0.1.0-beta.3] - 2026-12-07
+
+The Android dependency and checksum-verified iOS artifact pin native SDK `0.1.0-beta.3`.
 
 - Breaking: `WorldRequest.sourceFrame`, a `CoordinateFrame` of three letters such as `CoordinateFrame.rdf`, names the frame a world, its tiles and its collider were written in; absent, an SPZ loads in the frame its tag declares, else `rub`, so an untagged World Labs Marble export needs `sourceFrame: CoordinateFrame.rdf`.
   `parseCoordinateFrame` turns a string into one.
@@ -107,3 +109,4 @@ It replaces the previous `react-native-splatkit` binding, which bound Maven `0.1
 [0.1.0-alpha.1]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-alpha.1
 
 [0.1.0-beta.2]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-beta.2
+[0.1.0-beta.3]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-beta.3
