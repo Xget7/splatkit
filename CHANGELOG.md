@@ -4,6 +4,12 @@ Notable changes to the SplatKit Android SDK, the shared C++ engine and this repo
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); alphas may break APIs.
 iOS changes are in the [iOS changelog](packages/splatkit-ios/distribution/CHANGELOG.md) and React Native changes in the [React Native changelog](packages/react-native-splatkit/CHANGELOG.md).
 
+## Unreleased
+
+### Added
+
+- `splat_lod_build --labels in.bin out.bin` reads one part label per splat and writes one per tree node to `out.bin`, in the node order of the `.lodsplat` it builds.
+
 ## [0.1.0-beta.3] - 2026-11-11
 
 ### Added
@@ -112,7 +118,7 @@ iOS changes are in the [iOS changelog](packages/splatkit-ios/distribution/CHANGE
 - Walk mode refuses steps onto a floor more than 0.35 m higher, looking 0.25 m ahead, so it climbs stairs and steps over door tracks but no longer climbs counters, chairs or tables whose top the hip probe passes over, and slides along them when walked into at an angle.
 - The view handles one drag to look and nothing else; walking comes from the host.
   A second finger no longer walks, so the host's own controls keep every touch the look drag does not.
-- The [React Native example](apps/react-native/README.md) replaces the React Native dev app: a template React Native 0.87.1 app that installs `@splatkit/react-native` from npm and runs on Android and iOS.
+- The [React Native example](apps/react-native) replaces the React Native dev app: a template React Native 0.87.1 app that installs `@splatkit/react-native` from npm and runs on Android and iOS.
 
 ### Removed
 
