@@ -4,7 +4,7 @@
 
 ```kotlin
 dependencies {
-    implementation("io.github.xget7:splatkit-android:0.1.0-beta.3")
+    implementation("io.github.xget7:splatkit-android:0.1.0-beta.4")
 }
 ```
 

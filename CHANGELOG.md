@@ -4,11 +4,15 @@ Notable changes to the SplatKit Android SDK, the shared C++ engine and this repo
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); alphas may break APIs.
 iOS changes are in the [iOS changelog](packages/splatkit-ios/distribution/CHANGELOG.md) and React Native changes in the [React Native changelog](packages/react-native-splatkit/CHANGELOG.md).
 
-## Unreleased
+## [0.1.0-beta.4] - 2026-12-09
 
 ### Added
 
 - `splat_lod_build --labels in.bin out.bin` reads one part label per splat and writes one per tree node to `out.bin`, in the node order of the `.lodsplat` it builds.
+
+### Fixed
+
+- `SplatEngine::setEventSink` may be called from any thread, including from inside an event callback: a running callback keeps its captures, and replacing or clearing the sink no longer races the load and render threads that emit events.
 
 ## [0.1.0-beta.3] - 2026-11-11
 
@@ -198,6 +202,9 @@ iOS changes are in the [iOS changelog](packages/splatkit-ios/distribution/CHANGE
 
 - First Maven Central publication of the Vulkan SDK.
 
+[0.1.0-beta.4]: https://github.com/Xget7/splatkit/releases/tag/v0.1.0-beta.4
+[0.1.0-beta.3]: https://github.com/Xget7/splatkit/releases/tag/v0.1.0-beta.3
+[0.1.0-beta.2]: https://github.com/Xget7/splatkit/releases/tag/v0.1.0-beta.2
 [0.1.0-beta.1]: https://github.com/Xget7/splatkit/releases/tag/v0.1.0-beta.1
 [0.1.0-alpha09]: https://github.com/Xget7/splatkit/releases/tag/v0.1.0-alpha09
 [0.1.0-alpha08]: https://github.com/Xget7/splatkit/releases/tag/v0.1.0-alpha08
@@ -207,6 +214,3 @@ iOS changes are in the [iOS changelog](packages/splatkit-ios/distribution/CHANGE
 [0.1.0-alpha04]: https://github.com/Xget7/splatkit/releases/tag/v0.1.0-alpha04
 [0.1.0-alpha03]: https://github.com/Xget7/splatkit/tree/v0.1.0-alpha03
 [0.1.0-alpha02]: https://github.com/Xget7/splatkit/tree/v0.1.0-alpha02
-
-[0.1.0-beta.3]: https://github.com/Xget7/splatkit/releases/tag/v0.1.0-beta.3
-[0.1.0-beta.2]: https://github.com/Xget7/splatkit/releases/tag/v0.1.0-beta.2
