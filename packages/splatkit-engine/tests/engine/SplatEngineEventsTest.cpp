@@ -49,7 +49,9 @@ TEST(SplatEngineEvents, ClearingDoesNotWaitForAnActiveCallbackOrDestroyItsCaptur
   auto clear = std::async(std::launch::async, [&] { engine.setEventSink({}); });
   const auto status = clear.wait_for(kClearDeadline);
   EXPECT_EQ(status, std::future_status::ready);
-  if (status == std::future_status::ready) EXPECT_FALSE(lifetime.expired());
+  if (status == std::future_status::ready) {
+    EXPECT_FALSE(lifetime.expired());
+  }
   release.set_value();
   load.get();
   clear.get();
