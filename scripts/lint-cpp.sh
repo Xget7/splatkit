@@ -100,20 +100,20 @@ if ! tests_log="$(cmake --build "$build/android" --target splatkit_android_tests
 fi
 
 failed=0
-tidy() {  # <compile database dir> <sources...>
+tidy() {  # <compile database dir> <source dirs...>
   local db="$1"; shift
   local extra=()
   (( fix )) && extra=(--fix --fix-errors)
-  printf '%s\n' "$@" | xargs -P "$(getconf _NPROCESSORS_ONLN)" -n 4 \
+  find "$@" -name '*.cpp' | sort | xargs -P "$(getconf _NPROCESSORS_ONLN)" -n 4 \
     "$clang_tidy" -p "$db" --quiet ${extra[@]+"${extra[@]}"} || failed=1
 }
 
 echo "clang-tidy splat-core"
-tidy "$build/core" $(find "$core/src" "$core/tests" "$core/tools" -name '*.cpp' | sort)
+tidy "$build/core" "$core/src" "$core/tests" "$core/tools"
 echo "clang-tidy splatkit-engine"
-tidy "$build/engine" $(find "$engine/src" "$engine/tests" -name '*.cpp' | sort)
+tidy "$build/engine" "$engine/src" "$engine/tests"
 echo "clang-tidy splatkit-android"
-tidy "$build/android" $(find "$android" "$android_tests" -name '*.cpp' | sort)
+tidy "$build/android" "$android" "$android_tests"
 # clang-tidy's fixes do not keep the formatting.
 (( fix )) && sources | xargs "$clang_format" -i
 if (( failed )); then
