@@ -1,6 +1,6 @@
 # SplatKit for React Native
 
-Real-time 3D Gaussian splatting in a React Native view, drawn natively with Metal on iOS and Vulkan on Android.
+A real-time 3D Gaussian splatting (3DGS) viewer for React Native, drawn natively with Metal on iOS and Vulkan on Android.
 Point `SplatKitView` at an `.spz` file on disk, give it a collider, and walk through the scene.
 
 [![npm](https://img.shields.io/npm/v/@splatkit/react-native/next.svg)](https://www.npmjs.com/package/@splatkit/react-native)
