@@ -1,0 +1,34 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "SplatKit",
+  "description": "Native 3D Gaussian splatting viewer SDK for Android (Vulkan), iOS (Metal) and React Native, built on one C++17 engine. It loads SPZ, level-of-detail and tiled worlds, sorts and culls on the GPU, and walks a world against a collider mesh.",
+  "excludeFolders": [
+    ".claude",
+    ".github",
+    "docs/agents",
+    "docs/benchmarks",
+    "docs/gpu-refs",
+    "scripts",
+    "third_party",
+    "META-INF"
+  ],
+  "excludeFiles": [
+    "CLAUDE.md",
+    "CODE_OF_CONDUCT.md",
+    "SECURITY.md",
+    "THIRD_PARTY_LICENSES.txt",
+    "CMakeLists.txt",
+    "BENCHMARKS.md",
+    "GPU_CAPTURE.md",
+    "GPU_PROFILING.md",
+    "RELEASING.md",
+    "VALIDATION.md"
+  ],
+  "rules": [
+    "AGENTS.md at the repository root is the full integration guide for Android, iOS and React Native.",
+    "A world is an absolute path to a local .spz, .lodsplat or tileset.json; a URL, a bundled asset id, a content URI or a .ply fails the load.",
+    "Set load options such as the SH degree, splat budget and source frame before the load they apply to; changing one later needs a reload.",
+    "Hide loading UI on the first finished GPU frame: worldFrameReady on iOS, onWorldFrameReady on Android, WorldPhase.frameReady on React Native.",
+    "On React Native, spread toNativeViewProps(configuration) on SplatKitView and pass policy={toNativePolicyProp(configuration, revision)}, which carries the rest of the preset."
+  ]
+}
