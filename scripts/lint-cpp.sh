@@ -3,7 +3,8 @@
 # ships, so the machine that builds the library is the machine that lints it. It also
 # links the Android device tests, which nothing else builds in CI.
 #
-#   scripts/lint-cpp.sh          check: exit 1 on a formatting or clang-tidy finding
+#   scripts/lint-cpp.sh          check: exit 1 on a formatting or clang-tidy finding; skips
+#                                each unit build/lint/tidy-cache records as clean
 #   scripts/lint-cpp.sh --fix    rewrite the formatting and apply clang-tidy's fixes
 #   scripts/lint-cpp.sh --format-only [--fix]
 #                                only the clang-format step: no CMake, no network, seconds
@@ -99,23 +100,31 @@ if ! tests_log="$(cmake --build "$build/android" --target splatkit_android_tests
   exit 1
 fi
 
+# A check run skips each translation unit an identical earlier run found clean; CI keeps
+# the cache between runs. Every hit refreshes its marker; markers idle that long are pruned.
+tidy_cache="$build/tidy-cache"
+tidy_cache_days=14
+jobs="$(getconf _NPROCESSORS_ONLN)"
 failed=0
-tidy() {  # <compile database dir> <sources...>
-  local db="$1"; shift
-  local extra=()
-  (( fix )) && extra=(--fix --fix-errors)
-  printf '%s\n' "$@" | xargs -P "$(getconf _NPROCESSORS_ONLN)" -n 4 \
-    "$clang_tidy" -p "$db" --quiet ${extra[@]+"${extra[@]}"} || failed=1
+tidy() {  # <package> <compile database dir> <source dirs...>
+  local package="$1" db="$2"; shift 2
+  if (( fix )); then
+    echo "clang-tidy $package"
+    find "$@" -name '*.cpp' | sort | xargs -P "$jobs" -n 4 \
+      "$clang_tidy" -p "$db" --quiet --fix --fix-errors || failed=1
+  else
+    find "$@" -name '*.cpp' | sort | python3 "$root/scripts/clang_tidy_cached.py" \
+      --clang-tidy "$clang_tidy" -p "$db" --cache "$tidy_cache" --jobs "$jobs" \
+      --label "$package" || failed=1
+  fi
 }
 
-echo "clang-tidy splat-core"
-tidy "$build/core" $(find "$core/src" "$core/tests" "$core/tools" -name '*.cpp' | sort)
-echo "clang-tidy splatkit-engine"
-tidy "$build/engine" $(find "$engine/src" "$engine/tests" -name '*.cpp' | sort)
-echo "clang-tidy splatkit-android"
-tidy "$build/android" $(find "$android" "$android_tests" -name '*.cpp' | sort)
+tidy splat-core "$build/core" "$core/src" "$core/tests" "$core/tools"
+tidy splatkit-engine "$build/engine" "$engine/src" "$engine/tests"
+tidy splatkit-android "$build/android" "$android" "$android_tests"
 # clang-tidy's fixes do not keep the formatting.
 (( fix )) && sources | xargs "$clang_format" -i
+(( fix )) || find "$tidy_cache" -type f -mtime +"$tidy_cache_days" -delete
 if (( failed )); then
   echo "clang-tidy found problems; scripts/lint-cpp.sh --fix applies the ones it can"
   exit 1
