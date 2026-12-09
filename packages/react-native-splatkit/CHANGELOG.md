@@ -3,6 +3,12 @@
 Notable changes to the SplatKit React Native package.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions before 1.0 may break APIs.
 
+## [0.1.0-beta.4] - 2026-12-09
+
+The Android dependency and checksum-verified iOS artifact pin native SDK `0.1.0-beta.4`, whose shared engine accepts event sink replacement from any thread.
+
+- The mirror's publish workflow waits for the npm registry to list a new version before tagging it.
+
 ## [0.1.0-beta.3] - 2026-12-07
 
 The Android dependency and checksum-verified iOS artifact pin native SDK `0.1.0-beta.3`.
@@ -103,10 +109,10 @@ It replaces the previous `react-native-splatkit` binding, which bound Maven `0.1
 - A fresh React Native 0.87.1 app builds the package on both platforms and ran it on an iPhone 17 Pro; on Android only the SplatKit React Native dev app has run, on a Mi 9.
 - iOS has no gyroscope toggle, and colliders, camera poses and joysticks are not exposed.
 
+[0.1.0-beta.4]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-beta.4
+[0.1.0-beta.3]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-beta.3
+[0.1.0-beta.2]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-beta.2
 [0.1.0-beta.1]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-beta.1
 [0.1.0-alpha.3]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-alpha.3
 [0.1.0-alpha.2]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-alpha.2
 [0.1.0-alpha.1]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-alpha.1
-
-[0.1.0-beta.2]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-beta.2
-[0.1.0-beta.3]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-beta.3
