@@ -54,7 +54,7 @@ mavenPublishing {
     if (project.findProperty("signingInMemoryKey") != null) signAllPublications()
     pom {
         name.set("SplatKit Android")
-        description.set("Native Android Gaussian splatting SDK: Vulkan GPU visibility, radix sorting, hierarchical LOD, spherical harmonics, and walk navigation with colliders.")
+        description.set("Native 3D Gaussian splatting (3DGS) viewer for Android: Vulkan GPU visibility, radix sorting, hierarchical LOD, spherical harmonics, and walk navigation with colliders.")
         url.set("https://github.com/Xget7/splatkit")
         licenses {
             license {

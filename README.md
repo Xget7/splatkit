@@ -1,6 +1,6 @@
 # SplatKit
 
-Native Gaussian splatting for Android (Vulkan), iOS (Metal) and React Native, on one C++17 engine.
+A native 3D Gaussian splatting (3DGS) viewer for Android (Vulkan), iOS (Metal) and React Native, on one C++17 engine.
 Beta: the API can change before 1.0.
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.xget7/splatkit-android?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.xget7/splatkit-android)
