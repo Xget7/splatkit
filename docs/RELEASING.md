@@ -16,7 +16,7 @@ Android and React Native tags are automated; the iOS release upload below create
 
 1. `mirror.yml` regenerates both public repositories with `scripts/export-ios-source.py` and pushes them.
    The export refuses binaries, oversized files and anything matching a secret pattern, so a bad file fails the job instead of reaching a public repository.
-2. `release.yml` compares the Maven coordinate against the previous commit.
+2. `release.yml` compares the Maven coordinate against the commit `main` pointed at before the push, so a merged stack that lands several commits at once still releases.
    If it changed, it publishes to Maven Central, tags the commit and opens a GitHub release.
 3. The React Native mirror's own `publish.yml` asks npm whether `package.json`'s version exists.
    If it does not, it publishes with provenance, tags and releases.

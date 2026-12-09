@@ -22,22 +22,10 @@ jobs:
 
       - id: state
         name: Decide whether the version changed
-        run: |
-          coordinates() {
-            git show "$1:packages/splatkit-android/build.gradle.kts" 2>/dev/null \
-              | sed -n 's/.*coordinates(.*"splatkit-android", "\([^"]*\)").*/\1/p'
-          }
-          version=$(coordinates HEAD)
-          test -n "$version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "new=true" >> "$GITHUB_OUTPUT"
-          elif [ "$version" = "$(coordinates HEAD^)" ]; then
-            echo "new=false" >> "$GITHUB_OUTPUT"
-            echo "splatkit-android stays at $version; nothing to release."
-          else
-            echo "new=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: scripts/android-release-state.sh "$EVENT" "$BEFORE" >> "$GITHUB_OUTPUT"
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
 
       # The test workflows run alongside this one on the same push; publishing to Maven
       # Central is irreversible, so wait for them rather than shipping a broken commit.
