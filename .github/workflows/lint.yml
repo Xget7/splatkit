@@ -36,5 +36,17 @@ jobs:
       - uses: ./.github/actions/android-sdk
         with:
           packages: "cmake;3.22.1"
+      # Each run restores the newest clean-unit markers, main's for a new pull request, and
+      # saves its own even when lint fails, so the next push reruns only what changed.
+      - uses: actions/cache/restore@v6
+        with:
+          path: build/lint/tidy-cache
+          key: clang-tidy-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: clang-tidy-${{ runner.os }}-
       - name: clang-format and clang-tidy
         run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.1.12297006" scripts/lint-cpp.sh
+      - if: ${{ !cancelled() }}
+        uses: actions/cache/save@v6
+        with:
+          path: build/lint/tidy-cache
+          key: clang-tidy-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
