@@ -314,6 +314,7 @@ python3 scripts/sdk_harness.py check engine      # also: android, metal
 python3 -m unittest discover -s scripts/tests
 scripts/lint-cpp.sh                              # clang-format and clang-tidy, as CI runs them
 scripts/lint-kotlin.sh                           # ktlint, detekt and Android Lint
+scripts/lint-swift.sh                            # SwiftLint, warnings failing
 (cd packages/react-native-splatkit && npm ci && npm run check && npm run lint)
 ```
 

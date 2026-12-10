@@ -21,6 +21,7 @@ jobs:
     outputs:
       cpp-lint: ${{ steps.changes.outputs.cpp-lint }}
       kotlin-lint: ${{ steps.changes.outputs.kotlin-lint }}
+      swift-lint: ${{ steps.changes.outputs.swift-lint }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -69,3 +70,16 @@ jobs:
           key: lint-tools-kotlin-${{ runner.os }}-${{ hashFiles('scripts/lint-tools.sh') }}
       - name: ktlint and detekt
         run: scripts/lint-kotlin.sh --no-android-lint
+
+  swift:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.swift-lint == 'true') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: build/lint-tools
+          key: lint-tools-swift-${{ runner.os }}-${{ hashFiles('scripts/lint-tools.sh') }}
+      - name: SwiftLint
+        run: scripts/lint-swift.sh
