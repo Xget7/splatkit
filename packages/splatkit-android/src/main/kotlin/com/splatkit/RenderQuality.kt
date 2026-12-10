@@ -4,14 +4,14 @@ package com.splatkit
  * Starting points applied by [SplatSurfaceView.applyQuality]; customize with `copy`.
  * Historical Mi 9 measurements are in `docs/BENCHMARKS.md`, not FPS guarantees.
  * LOD, reduced SH and render scale trade detail for work; validate against matched captures.
- * HIGH disables LOD but still uses renderer visibility and representation approximations.
+ * A budget of 0 sizes LOD to the world; renderer visibility and representation approximations still apply.
  */
 data class RenderQuality(
     /** See [SplatSurfaceView.renderScale]. */
     val renderScale: Float,
     /** See [SplatSurfaceView.shDegree]. */
     val shDegree: Int,
-    /** See [SplatSurfaceView.splatBudget]; 0 disables LOD, not visibility culling. */
+    /** See [SplatSurfaceView.splatBudget]; 0 sizes LOD to the world. */
     val splatBudget: Int,
     /** See [SplatSurfaceView.linearBlending]. */
     val linearBlending: Boolean = false,

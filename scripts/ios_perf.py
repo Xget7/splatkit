@@ -307,7 +307,7 @@ def main():
     parser.add_argument("--pose", help='"x,y,z,yaw,pitch"; the turn keeps the position, resets yaw')
     parser.add_argument("--world", help="world file in the app's Documents or bundle; default kitchen_500k.spz")
     parser.add_argument("--budget", type=int,
-                        help="LOD budget: the world loads as a hierarchy drawing at most this many splats")
+                        help="LOD budget: the most splats the hierarchy draws; default the world's splat count")
     parser.add_argument("--subpixel", type=float, help="sub-pixel cutoff in pixels; the policy default otherwise")
     tracing = parser.add_mutually_exclusive_group()
     tracing.add_argument("--trace", action="store_true", help=f"also record {TRACE_TEMPLATE} for the turn")

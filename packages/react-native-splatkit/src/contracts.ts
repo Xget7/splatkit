@@ -88,7 +88,7 @@ export type WorldRequest = Readonly<{
    * format's default, which for SPZ is `rub`. An untagged SPZ written in `rdf` needs it set.
    */
   sourceFrame?: CoordinateFrame;
-  /** Zero disables load-time tree building, not selection of prebuilt trees. */
+  /** Zero sizes the load-time tree to the world, flat where native LOD is unavailable. */
   lodCapacitySplats: number;
   /** Resident streaming splats of a tileset, NOT bytes or a process memory guarantee. */
   residencyCapacitySplats: number;
