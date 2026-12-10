@@ -47,8 +47,9 @@ private val JSON_NUMBER = Regex("^-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)
 class RunFileException(
     /** Dotted key path of the offending value; empty for the document itself. */
     val path: String,
-    reason: String
-) : IllegalArgumentException(if (path.isEmpty()) reason else "$path: $reason")
+    reason: String,
+    cause: Throwable? = null
+) : IllegalArgumentException(if (path.isEmpty()) reason else "$path: $reason", cause)
 
 /** A decoded run file. Absent sections take the app's defaults: bundled world, interactive. */
 data class RunFile(
@@ -65,7 +66,7 @@ data class RunFile(
         internal fun parse(json: String): JsonElement = try {
             Json.parseToJsonElement(json)
         } catch (e: SerializationException) {
-            throw RunFileException("", "not JSON: ${e.message}")
+            throw RunFileException("", "not JSON: ${e.message}", e)
         }
 
         internal fun decode(document: JsonElement): RunFile {
@@ -198,6 +199,8 @@ private fun renderer(element: JsonElement): RunRenderer {
     )
 }
 
+// The names spell out the order of the run file's pose array.
+@Suppress("DestructuringDeclarationWithTooManyEntries")
 private fun pose(element: JsonElement): CameraPose {
     val (x, y, z, yaw, pitch) = element.numbers(Key.POSE, POSE_LENGTH)
     return CameraPose(x, y, z, yaw, pitch)
@@ -256,7 +259,7 @@ private fun JsonElement.integer(at: String): Int {
     return try {
         value.intValueExact()
     } catch (e: ArithmeticException) {
-        fail(at, "out of range")
+        throw RunFileException(at, "out of range", e)
     }
 }
 
