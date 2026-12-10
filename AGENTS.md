@@ -310,6 +310,7 @@ Layout:
 Checks:
 
 ```sh
+scripts/install-hooks.sh                         # once: lint staged files on commit, changed languages on push
 python3 scripts/sdk_harness.py check engine      # also: android, metal
 python3 -m unittest discover -s scripts/tests
 scripts/lint-cpp.sh                              # clang-format and clang-tidy, as CI runs them

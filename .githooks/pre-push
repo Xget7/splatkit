@@ -1,14 +1,77 @@
 #!/usr/bin/env bash
-# Runs the clang-format check CI's lint workflow runs, before a push leaves the machine.
-# Install once: git config core.hooksPath .githooks
+# Runs the full lint suite of each language a push changes, as CI's lint jobs do: clang-format
+# and clang-tidy, ktlint, detekt and Android Lint, SwiftLint, tsc, ESLint and Prettier. A
+# missing tool fails the push with how to get it; git push --no-verify skips this.
+# Install once: scripts/install-hooks.sh
+set -uo pipefail
+
 root="$(git rev-parse --show-toplevel)"
-"$root/scripts/lint-cpp.sh" --format-only
-status=$?
-if (( status == 2 )); then
-  echo "pre-push: NDK not found, skipping the clang-format check (CI still runs it)" >&2
-  exit 0
+
+# Every file the pushed commits change that neither a remote-tracking branch nor the pushed
+# ref's current remote commit holds yet.
+pushed=()
+changed=()
+while read -r _ local_sha _ remote_sha; do
+  [[ "$local_sha" =~ ^0+$ ]] && continue  # a deleted ref carries no commits
+  pushed+=("$local_sha")
+  known=(--remotes)
+  git cat-file -e "$remote_sha^{commit}" 2>/dev/null && known+=("$remote_sha")
+  while IFS= read -r file; do
+    [[ -n "$file" ]] && changed+=("$file")
+  done < <(git log --format= --name-only "$local_sha" --not "${known[@]}")
+done
+
+touches() {  # glob...: whether a changed file other than Markdown matches one
+  local file glob
+  for file in ${changed[@]+"${changed[@]}"}; do
+    [[ "$file" == *.md ]] && continue
+    for glob in "$@"; do
+      # shellcheck disable=SC2053  # the right side is a pattern
+      [[ "$file" == $glob ]] && return 0
+    done
+  done
+  return 1
+}
+
+# The paths .github/ci-filters.yml gives each lint job; Android Lint also reads the manifests
+# and resources.
+suites=()
+if touches 'packages/splat-core/*' 'packages/splatkit-engine/*' \
+  'packages/splatkit-android/src/main/cpp/*' 'packages/splatkit-android/tests/*' \
+  'packages/splatkit-ios/Sources/*' 'packages/splatkit-ios/tests/*' \
+  'packages/react-native-splatkit/ios/*' .clang-format .clang-tidy scripts/lint-cpp.sh \
+  scripts/clang_tidy_cached.py; then
+  suites+=(lint-cpp.sh)
 fi
-if (( status != 0 )); then
-  echo "pre-push: formatting findings; run scripts/lint-cpp.sh --format-only --fix" >&2
+if touches '*.kt' '*.kts' '*/AndroidManifest.xml' '*/src/main/res/*' lint.xml .editorconfig \
+  detekt.yml scripts/lint-kotlin.sh scripts/lint-tools.sh; then
+  suites+=(lint-kotlin.sh)
+fi
+if touches '*.swift' .swiftlint.yml scripts/lint-swift.sh scripts/lint-tools.sh; then
+  suites+=(lint-swift.sh)
+fi
+if touches 'packages/react-native-splatkit/*' 'apps/react-native/*' scripts/lint-ts.sh; then
+  suites+=(lint-ts.sh)
+fi
+(( ${#suites[@]} )) || exit 0
+
+# The suites read the checkout, so it has to hold every pushed commit.
+for sha in "${pushed[@]}"; do
+  if ! git merge-base --is-ancestor "$sha" HEAD; then
+    echo "pre-push: the checkout lacks pushed commit $(git rev-parse --short "$sha"): check out" \
+      "what you push, or skip the checks with git push --no-verify" >&2
+    exit 1
+  fi
+done
+if ! git diff --quiet HEAD --; then
+  echo "pre-push: the lint also reads the checkout's uncommitted changes" >&2
+fi
+
+failed=0
+for suite in "${suites[@]}"; do
+  "$root/scripts/$suite" </dev/null || failed=1
+done
+if (( failed )); then
+  echo "pre-push: fix the findings above, or skip the checks with git push --no-verify" >&2
   exit 1
 fi

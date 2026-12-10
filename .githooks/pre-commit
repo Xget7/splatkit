@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Lints what a commit stages with the checks CI's lint workflows run on it: clang-format,
+# ktlint and detekt, SwiftLint, ESLint and Prettier. Each script checks the staged files it
+# owns. A missing tool fails the commit with how to get it; git commit --no-verify skips this.
+# Install once: scripts/install-hooks.sh
+set -uo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+staged=()
+while IFS= read -r -d '' file; do staged+=("$file"); done \
+  < <(git diff --cached --name-only --diff-filter=ACMR -z)
+(( ${#staged[@]} )) || exit 0
+
+# The staged content, with the configs the linters read, at its repository paths.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+{
+  printf '%s\0' "${staged[@]}"
+  git ls-files -z -- .clang-format .editorconfig detekt.yml .swiftlint.yml
+} | git checkout-index -f -z --stdin --prefix="$tmp/"
+
+failed=0
+"$root/scripts/lint-cpp.sh" --root "$tmp" -- "${staged[@]}" </dev/null || failed=1
+"$root/scripts/lint-kotlin.sh" --root "$tmp" -- "${staged[@]}" </dev/null || failed=1
+"$root/scripts/lint-swift.sh" --root "$tmp" -- "${staged[@]}" </dev/null || failed=1
+"$root/scripts/lint-ts.sh" --staged -- "${staged[@]}" </dev/null || failed=1
+if (( failed )); then
+  echo "pre-commit: fix the findings above, or skip the checks with git commit --no-verify" >&2
+  exit 1
+fi
