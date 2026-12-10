@@ -290,7 +290,9 @@ class SplatSurfaceView @JvmOverloads constructor(context: Context, attrs: Attrib
      * LOD selection capacity for subsequently loaded worlds. Zero builds a hierarchy sized
      * to the world's splat count, capped at the renderer's 4M splat limit, and loads the
      * world flat when the GPU cannot select LOD; a .lodsplat file already contains its
-     * hierarchy. Coarse parents are approximate, and the full hierarchy must fit GPU memory.
+     * hierarchy. Coarse parents are approximate. A world that does not fit the memory the
+     * system has available fails to load before decoding; with zero, a hierarchy that does
+     * not fit loads the world flat instead.
      * Non-LOD visibility above 4M survivors fails closed.
      */
     var splatBudget: Int = 0
