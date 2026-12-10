@@ -127,7 +127,7 @@ test('Android SDK applies a pending camera once the world is ready', t => {
   );
   assert.match(
     render,
-    /Looper\.myLooper\(\) == thread\.looper\) markWorldReady\(\)/,
+    /Looper\.myLooper\(\) == thread\.looper\) \{\s*markWorldReady\(\)/,
   );
   assert.match(render, /if \(!worldReady\) return/);
 });
@@ -239,7 +239,10 @@ test('Android adapter streams a tileset and loads any other world as one file', 
   assert.equal(numbered('FILE'), WorldKind.file);
   assert.equal(numbered('TILESET'), WorldKind.tileset);
   // Codegen leaves an absent optional field out of the map; that request is a file.
-  assert.match(manager, /hasKey\("kind"\)[^\n]*else WorldKind\.FILE/);
+  assert.match(
+    manager,
+    /hasKey\("kind"\)[^\n]*\{\s*value\.int32\("kind"\)\s*\} else \{\s*WorldKind\.FILE/,
+  );
   assert.match(
     session,
     /require\(kind == WorldKind\.FILE \|\| kind == WorldKind\.TILESET\)/,
@@ -251,7 +254,7 @@ test('Android adapter streams a tileset and loads any other world as one file', 
   );
   assert.match(
     view,
-    /\} else \{\s*view\.loadWorld\(file, world\.maxShDegree, world\.lodCapacitySplats, world\.residencyCapacitySplats\)/,
+    /\} else \{\s*view\.loadWorld\(\s*file,\s*world\.maxShDegree,\s*world\.lodCapacitySplats,\s*world\.residencyCapacitySplats\s*\)/,
   );
 });
 
@@ -268,7 +271,7 @@ test('Android adapter validates the source frame and sets it before the load', (
   );
   assert.match(
     manager,
-    /hasKey\("sourceFrame"\)[^\n]*getString\("sourceFrame"\)\?\.ifEmpty \{ null \}/,
+    /hasKey\("sourceFrame"\)[^\n]*\{\s*getString\("sourceFrame"\)\?\.ifEmpty \{ null \}/,
   );
   assert.match(session, /CoordinateFrame\.parse\(it\)/);
   assert.match(session, /require\(sourceFrame == null \|\| frame != null\)/);

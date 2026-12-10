@@ -1,0 +1,23 @@
+# Overrides on detekt's default configuration; scripts/lint-kotlin.sh runs with
+# --build-upon-default-config, so every rule not named here keeps its default.
+
+build:
+  maxIssues: 0
+
+complexity:
+  # The engine bridge, render thread and view adapters expose one function per engine
+  # call or prop, so their function count follows the public API.
+  TooManyFunctions:
+    active: false
+
+style:
+  # ktlint owns line length.
+  MaxLineLength:
+    active: false
+  MagicNumber:
+    # A property or enum entry already names its number.
+    ignorePropertyDeclaration: true
+    ignoreEnums: true
+  # Validation and unavailable-engine paths return early; a cap would nest them instead.
+  ReturnCount:
+    active: false

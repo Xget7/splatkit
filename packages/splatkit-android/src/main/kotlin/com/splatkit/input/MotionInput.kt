@@ -20,7 +20,7 @@ import android.view.Surface
 internal class MotionInput(
     context: Context,
     private val handler: Handler,
-    private val onAttitude: (FloatArray) -> Unit,
+    private val onAttitude: (FloatArray) -> Unit
 ) : SensorEventListener {
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val sensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
@@ -31,7 +31,9 @@ internal class MotionInput(
     val isAvailable: Boolean get() = sensor != null
 
     fun start() {
-        sensor?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME, handler) }
+        sensor?.let {
+            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME, handler)
+        }
     }
 
     fun stop() = sensorManager.unregisterListener(this)

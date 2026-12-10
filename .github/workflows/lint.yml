@@ -20,6 +20,7 @@ jobs:
       pull-requests: read
     outputs:
       cpp-lint: ${{ steps.changes.outputs.cpp-lint }}
+      kotlin-lint: ${{ steps.changes.outputs.kotlin-lint }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -50,3 +51,21 @@ jobs:
         with:
           path: build/lint/tidy-cache
           key: clang-tidy-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  kotlin:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.kotlin-lint == 'true') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      # The tools lint-tools.sh pins; its checksums change whenever a version does.
+      - uses: actions/cache@v6
+        with:
+          path: build/lint-tools
+          key: lint-tools-kotlin-${{ runner.os }}-${{ hashFiles('scripts/lint-tools.sh') }}
+      - name: ktlint and detekt
+        run: scripts/lint-kotlin.sh --no-android-lint

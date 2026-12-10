@@ -12,6 +12,8 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+import android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
 import android.widget.Toast
 import com.splatkit.CameraPose
 import com.splatkit.CoordinateFrame
@@ -23,14 +25,21 @@ import com.splatkit.ui.SplatHudView
 import java.io.File
 
 private const val TAG = "SplatKitDev"
+
 /** scripts/android_perf.py fails fast on this logcat marker. */
 private const val RUN_INVALID = "SplatRunInvalid:"
 private const val RUN_ACCEPTED = "SplatRun:"
+
 /** scripts/android_perf.py waits for this marker in logcat. */
 private const val WORLD_FAILED = "World failed:"
 private const val BUNDLED_WORLD = "kitchen_500k.spz"
 private const val BUNDLED_COLLIDER = "kitchen_collider.glb"
 private const val TILED_WORLD_SUFFIX = ".json"
+
+private const val HUD_MARGIN_DP = 12
+private const val CONTROL_MARGIN_DP = 24
+private const val VERTICAL_MARGIN_DP = 40
+private const val JOYSTICK_SIZE_DP = 140
 
 /**
  * Development screen: the splat view under a HUD, a walk joystick bottom left and a
@@ -41,8 +50,10 @@ class MainActivity : Activity() {
 
     /** The run's pose, applied once the world (and its collider, if any) is up. */
     private var pendingPose: CameraPose? = null
+
     /** The run applied last, so a second intent naming the same world changes settings without reloading. */
     private var appliedRun: RunFile? = null
+
     /** The HUD, joystick and gyroscope toggle, hidden during a scripted run. */
     private val overlays = mutableListOf<View>()
     private lateinit var gyroButton: Button
@@ -64,9 +75,6 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Log.i(TAG, "lifecycle: create")
-        val density = resources.displayMetrics.density
-        fun dp(value: Int) = (value * density).toInt()
-
         splatView = SplatSurfaceView(this)
         val hud = SplatHudView(this).apply { attach(splatView) }
         val joystick = JoystickView(this).apply {
@@ -78,44 +86,10 @@ class MainActivity : Activity() {
             refreshGyroLabel()
         }
 
-        // The splats fill the notch's edge too; the controls stay clear of it.
-        window.attributes = window.attributes.apply {
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false)
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        }
+        drawUnderSystemBars()
         val root = FrameLayout(this)
-        root.addView(splatView, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-        val controls = FrameLayout(this)
-        controls.setOnApplyWindowInsetsListener { view, insets ->
-            val safe = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            } else {
-                @Suppress("DEPRECATION")
-                Insets.of(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
-                    insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
-            }
-            view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
-            insets
-        }
-        root.addView(controls, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-        controls.addView(hud, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.TOP or Gravity.START
-            setMargins(dp(12), dp(40), 0, 0)
-        })
-        controls.addView(joystick, FrameLayout.LayoutParams(dp(140), dp(140)).apply {
-            gravity = Gravity.BOTTOM or Gravity.START
-            setMargins(dp(24), 0, 0, dp(40))
-        })
-        controls.addView(gyroButton, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.BOTTOM or Gravity.END
-            setMargins(0, 0, dp(24), dp(40))
-        })
+        root.addView(splatView, MATCH_PARENT, MATCH_PARENT)
+        root.addView(controls(hud, joystick, gyroButton), MATCH_PARENT, MATCH_PARENT)
         setContentView(root)
         overlays += listOf(hud, joystick, gyroButton)
 
@@ -143,6 +117,68 @@ class MainActivity : Activity() {
         applyIntent(intent)
     }
 
+    /** The splats fill the notch's edge too; [controls] keep clear of it. */
+    private fun drawUnderSystemBars() {
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        }
+    }
+
+    /** The HUD top left, the joystick bottom left and [gyro] bottom right, inside the system bars. */
+    private fun controls(hud: View, joystick: View, gyro: View): FrameLayout {
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+
+        val controls = FrameLayout(this)
+        controls.setOnApplyWindowInsetsListener { view, insets ->
+            val safe = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                insets.getInsets(
+                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                Insets.of(
+                    insets.systemWindowInsetLeft,
+                    insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight,
+                    insets.systemWindowInsetBottom
+                )
+            }
+            view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+            insets
+        }
+        controls.addView(
+            hud,
+            FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+                gravity = Gravity.TOP or Gravity.START
+                setMargins(dp(HUD_MARGIN_DP), dp(VERTICAL_MARGIN_DP), 0, 0)
+            }
+        )
+        controls.addView(
+            joystick,
+            FrameLayout.LayoutParams(dp(JOYSTICK_SIZE_DP), dp(JOYSTICK_SIZE_DP)).apply {
+                gravity = Gravity.BOTTOM or Gravity.START
+                setMargins(dp(CONTROL_MARGIN_DP), 0, 0, dp(VERTICAL_MARGIN_DP))
+            }
+        )
+        controls.addView(
+            gyro,
+            FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+                gravity = Gravity.BOTTOM or Gravity.END
+                setMargins(0, 0, dp(CONTROL_MARGIN_DP), dp(VERTICAL_MARGIN_DP))
+            }
+        )
+        return controls
+    }
+
     private fun toast(message: String) {
         Log.e(TAG, message)
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
@@ -155,7 +191,8 @@ class MainActivity : Activity() {
      */
     private fun applyIntent(intent: Intent?) {
         val extras = intent?.extras
-        val run = when (val launch = Launch.fromExtras(extras?.keySet().orEmpty(), extras?.getString(RUN_EXTRA))) {
+        val launch = Launch.fromExtras(extras?.keySet().orEmpty(), extras?.getString(RUN_EXTRA))
+        val run = when (launch) {
             Launch.Default -> RunFile()
             is Launch.Run -> launch.file.also { Log.i(TAG, "$RUN_ACCEPTED ${launch.json}") }
             is Launch.Invalid -> return toast("$RUN_INVALID ${launch.message}")
@@ -187,14 +224,18 @@ class MainActivity : Activity() {
     private fun applyRenderer(renderer: RunRenderer) {
         splatView.applyQuality(renderer.quality ?: RenderQuality.HIGH)
         renderer.budget?.let { splatView.splatBudget = it }
-        if (renderer.subpixel == null && renderer.lodErrorPixels == null && renderer.lodSplatLimit == null) return
+        if (renderer.subpixel == null && renderer.lodErrorPixels == null &&
+            renderer.lodSplatLimit == null
+        ) {
+            return
+        }
         val current = splatView.renderPolicy ?: RenderPolicy()
         splatView.applyRenderPolicy(
             current.copy(
                 lodSplatLimit = renderer.lodSplatLimit ?: current.lodSplatLimit,
                 lodErrorPixels = renderer.lodErrorPixels ?: current.lodErrorPixels,
-                subpixelThreshold = renderer.subpixel ?: current.subpixelThreshold,
-            ),
+                subpixelThreshold = renderer.subpixel ?: current.subpixelThreshold
+            )
         ) { Log.i(TAG, "render policy: ${it.effective} ${it.warnings}") }
     }
 
@@ -209,7 +250,11 @@ class MainActivity : Activity() {
                     splatView.loadCollider(assets.open(BUNDLED_COLLIDER).use { it.readBytes() })
                 } else {
                     val file = externalFile(world.file)
-                    if (world.file.endsWith(TILED_WORLD_SUFFIX, ignoreCase = true)) splatView.loadTiledWorld(file) else splatView.loadWorld(file)
+                    if (world.file.endsWith(TILED_WORLD_SUFFIX, ignoreCase = true)) {
+                        splatView.loadTiledWorld(file)
+                    } else {
+                        splatView.loadWorld(file)
+                    }
                     world.collider?.let { splatView.loadCollider(externalFile(it)) }
                 }
             } catch (e: java.io.IOException) {

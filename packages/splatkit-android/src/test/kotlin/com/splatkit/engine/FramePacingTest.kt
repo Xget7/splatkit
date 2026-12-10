@@ -5,11 +5,17 @@ import org.junit.Test
 
 class FramePacingTest {
     @Test fun aCapOfSixtyHalvesAOneHundredTwentyHertzPanel() {
-        assertEquals(CAP_60, framesDrawnInOneSecond(PANEL_120_HZ, CAP_60.toFloat(), jitterNanos = 0))
+        assertEquals(
+            CAP_60,
+            framesDrawnInOneSecond(PANEL_120_HZ, CAP_60.toFloat(), jitterNanos = 0)
+        )
     }
 
     @Test fun aSixtyHertzPanelCappedAtSixtyDrawsEveryTickEvenWhenOneArrivesEarly() {
-        assertEquals(PANEL_60_HZ, framesDrawnInOneSecond(PANEL_60_HZ, CAP_60.toFloat(), EARLY_TICK_NANOS))
+        assertEquals(
+            PANEL_60_HZ,
+            framesDrawnInOneSecond(PANEL_60_HZ, CAP_60.toFloat(), EARLY_TICK_NANOS)
+        )
     }
 
     @Test fun withoutACapEveryTickDraws() {
@@ -17,7 +23,11 @@ class FramePacingTest {
     }
 
     /** Runs the pacing over one second of vsync ticks, every other tick arriving [jitterNanos] early. */
-    private fun framesDrawnInOneSecond(refreshHz: Int, maxFramesPerSecond: Float?, jitterNanos: Long): Int {
+    private fun framesDrawnInOneSecond(
+        refreshHz: Int,
+        maxFramesPerSecond: Float?,
+        jitterNanos: Long
+    ): Int {
         val pacing = FramePacing().apply { this.maxFramesPerSecond = maxFramesPerSecond }
         val period = NANOS_PER_SECOND / refreshHz
         var drawn = 0
@@ -34,6 +44,7 @@ class FramePacingTest {
         const val PANEL_120_HZ = 120
         const val CAP_60 = 60
         const val EARLY_TICK_NANOS = 500_000L
+
         // Choreographer timestamps come from System.nanoTime, far from zero.
         const val START_NANOS = 5_000_000_000L
     }

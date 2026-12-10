@@ -30,20 +30,26 @@ internal class TouchInput(private val listener: Listener) {
     fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> grab(event, 0)
+
             MotionEvent.ACTION_MOVE -> {
                 val index = event.findPointerIndex(pointerId)
                 if (index >= 0) {
                     val x = event.getX(index)
                     val y = event.getY(index)
                     if (lookEnabled) {
-                        listener.onLook((lastX - x) * lookSensitivity, (lastY - y) * lookSensitivity)
+                        listener.onLook(
+                            (lastX - x) * lookSensitivity,
+                            (lastY - y) * lookSensitivity
+                        )
                     }
                     lastX = x
                     lastY = y
                 }
             }
+
             MotionEvent.ACTION_POINTER_UP ->
                 if (event.getPointerId(event.actionIndex) == pointerId) letGo()
+
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> letGo()
         }
         return true

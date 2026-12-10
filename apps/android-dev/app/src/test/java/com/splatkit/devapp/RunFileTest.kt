@@ -3,6 +3,7 @@ package com.splatkit.devapp
 import com.splatkit.CameraPose
 import com.splatkit.CoordinateFrame
 import com.splatkit.RenderQuality
+import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -13,7 +14,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import java.io.File
 
 private const val SAMPLES = "scripts/benchmarks/run-samples.json"
 private const val SCHEMA = "scripts/benchmarks/run.schema.json"
@@ -22,21 +22,19 @@ private const val SCHEMA = "scripts/benchmarks/run.schema.json"
 private val SAMPLE_KEYS = setOf("name", "run", "error", "android_error", "ios_error")
 
 /** Finds [path] from the working directory up, so the test runs from Gradle or the repo root. */
-private fun repoFile(path: String): File =
-    generateSequence(File("").absoluteFile) { it.parentFile }
-        .map { File(it, path) }
-        .firstOrNull { it.isFile }
-        ?: error("$path not found above ${File("").absolutePath}")
+private fun repoFile(path: String): File = generateSequence(File("").absoluteFile) { it.parentFile }
+    .map { File(it, path) }
+    .firstOrNull { it.isFile }
+    ?: error("$path not found above ${File("").absolutePath}")
 
 private fun readJson(path: String) = Json.parseToJsonElement(repoFile(path).readText())
 
-private fun rejectionPath(json: String): String? =
-    try {
-        RunFile.decode(json)
-        null
-    } catch (e: RunFileException) {
-        e.path
-    }
+private fun rejectionPath(json: String): String? = try {
+    RunFile.decode(json)
+    null
+} catch (e: RunFileException) {
+    e.path
+}
 
 class RunFileTest {
     @Test fun everySharedSampleDecodesOrFailsAtItsKeyPath() {
@@ -48,7 +46,11 @@ class RunFileTest {
             if (unknown.isNotEmpty()) return@mapNotNull "$name: unknown case keys $unknown"
             val expected = (case["android_error"] ?: case["error"])?.jsonPrimitive?.content
             val actual = rejectionPath(case.getValue("run").toString())
-            if (actual == expected) null else "$name: expected ${expected ?: "accepted"}, got ${actual ?: "accepted"}"
+            if (actual == expected) {
+                null
+            } else {
+                "$name: expected ${expected ?: "accepted"}, got ${actual ?: "accepted"}"
+            }
         }
         assertTrue(mismatches.joinToString("\n"), mismatches.isEmpty())
     }
@@ -56,7 +58,9 @@ class RunFileTest {
     @Test fun androidQualityNamesAreTheSdkPresetNames() {
         val schemaNames = readJson(SCHEMA).jsonObject.getValue("properties").jsonObject
             .getValue("renderer").jsonObject.getValue("properties").jsonObject
-            .getValue("quality").jsonObject.getValue("enum").jsonArray.map { it.jsonPrimitive.content }
+            .getValue("quality").jsonObject.getValue("enum").jsonArray.map {
+                it.jsonPrimitive.content
+            }
         schemaNames.forEach { name ->
             val run = """{"schema_version": 1, "renderer": {"quality": "$name"}}"""
             val preset = RenderQuality.named(name)
@@ -72,10 +76,13 @@ class RunFileTest {
         val run = RunFile.decode(
             """{"schema_version": 1, "world": {"file": "scene.lodsplat"},
                "renderer": {"quality": "high", "budget": 1800000, "subpixel": 1.0},
-               "pose": [-7.25, 1.6, 5.25, 0, 0], "run": {"seconds": 30}}""",
+               "pose": [-7.25, 1.6, 5.25, 0, 0], "run": {"seconds": 30}}"""
         )
         assertEquals(RunWorld(file = "scene.lodsplat"), run.world)
-        assertEquals(RunRenderer(quality = RenderQuality.HIGH, budget = 1_800_000, subpixel = 1f), run.renderer)
+        assertEquals(
+            RunRenderer(quality = RenderQuality.HIGH, budget = 1_800_000, subpixel = 1f),
+            run.renderer
+        )
         assertEquals(CameraPose(-7.25f, 1.6f, 5.25f, 0f, 0f), run.pose)
         assertEquals(RunSchedule(seconds = 30f), run.run)
     }
@@ -85,7 +92,7 @@ class RunFileTest {
             """{"schema_version": 1,
                "world": {"file": "/sdcard/house.json", "source_frame": "RDF", "collider": "house.glb"},
                "renderer": {"lod_error_pixels": 0.5, "lod_splat_limit": 1000000},
-               "run": {"seconds": 12.5}}""",
+               "run": {"seconds": 12.5}}"""
         )
         assertEquals(RunWorld("/sdcard/house.json", CoordinateFrame.RDF, "house.glb"), run.world)
         assertEquals(RunRenderer(lodErrorPixels = 0.5f, lodSplatLimit = 1_000_000), run.renderer)
@@ -98,19 +105,45 @@ class RunFileTest {
     }
 
     @Test fun integersMayBeWrittenWithAZeroFraction() {
-        assertEquals(1_000_000, RunFile.decode("""{"schema_version": 1.0, "renderer": {"budget": 1e6}}""").renderer.budget)
+        assertEquals(
+            1_000_000,
+            RunFile.decode(
+                """{"schema_version": 1.0, "renderer": {"budget": 1e6}}"""
+            ).renderer.budget
+        )
     }
 
     @Test fun wrongTypesAreRejectedAtTheirKey() {
-        assertEquals("run.seconds", rejectionPath("""{"schema_version": 1, "run": {"seconds": true}}"""))
-        assertEquals("run.seconds", rejectionPath("""{"schema_version": 1, "run": {"seconds": null}}"""))
+        assertEquals(
+            "run.seconds",
+            rejectionPath("""{"schema_version": 1, "run": {"seconds": true}}""")
+        )
+        assertEquals(
+            "run.seconds",
+            rejectionPath("""{"schema_version": 1, "run": {"seconds": null}}""")
+        )
         assertEquals("world.file", rejectionPath("""{"schema_version": 1, "world": {"file": 3}}"""))
         assertEquals("world", rejectionPath("""{"schema_version": 1, "world": "house.spz"}"""))
-        assertEquals("pose.2", rejectionPath("""{"schema_version": 1, "pose": [0, 1, "2", 0, 0]}"""))
-        assertEquals("renderer.budget", rejectionPath("""{"schema_version": 1, "renderer": {"budget": 3000000000}}"""))
-        assertEquals("renderer.subpixel", rejectionPath("""{"schema_version": 1, "renderer": {"subpixel": 1f}}"""))
-        assertEquals("renderer.subpixel", rejectionPath("""{"schema_version": 1, "renderer": {"subpixel": NaN}}"""))
-        assertEquals("renderer.quality", rejectionPath("""{"schema_version": 1, "renderer": {"quality": "HIGH"}}"""))
+        assertEquals(
+            "pose.2",
+            rejectionPath("""{"schema_version": 1, "pose": [0, 1, "2", 0, 0]}""")
+        )
+        assertEquals(
+            "renderer.budget",
+            rejectionPath("""{"schema_version": 1, "renderer": {"budget": 3000000000}}""")
+        )
+        assertEquals(
+            "renderer.subpixel",
+            rejectionPath("""{"schema_version": 1, "renderer": {"subpixel": 1f}}""")
+        )
+        assertEquals(
+            "renderer.subpixel",
+            rejectionPath("""{"schema_version": 1, "renderer": {"subpixel": NaN}}""")
+        )
+        assertEquals(
+            "renderer.quality",
+            rejectionPath("""{"schema_version": 1, "renderer": {"quality": "HIGH"}}""")
+        )
     }
 
     @Test fun anIosOnlyFieldNamesThePlatform() {
@@ -123,9 +156,12 @@ class RunFileTest {
     }
 
     @Test fun aSourceFrameMustNameThreeDistinctAxes() {
-        assertEquals("world.source_frame", rejectionPath(
-            """{"schema_version": 1, "world": {"file": "a.spz", "source_frame": "rru"}}""",
-        ))
+        assertEquals(
+            "world.source_frame",
+            rejectionPath(
+                """{"schema_version": 1, "world": {"file": "a.spz", "source_frame": "rru"}}"""
+            )
+        )
     }
 
     @Test fun aDocumentThatIsNotAJsonObjectIsRejected() {
@@ -142,16 +178,19 @@ class LaunchTest {
     @Test fun anotherExtraIsRejectedByName() {
         assertEquals(
             Launch.Invalid("unknown extra world; pass settings in the run extra"),
-            Launch.fromExtras(setOf("world"), null),
+            Launch.fromExtras(setOf("world"), null)
         )
         assertEquals(
             Launch.Invalid("unknown extra quality; pass settings in the run extra"),
-            Launch.fromExtras(setOf(RUN_EXTRA, "quality"), """{"schema_version": 1}"""),
+            Launch.fromExtras(setOf(RUN_EXTRA, "quality"), """{"schema_version": 1}""")
         )
     }
 
     @Test fun namespacedExtrasFromTheSystemOrALauncherAreIgnored() {
-        assertEquals(Launch.Default, Launch.fromExtras(setOf("android.intent.extra.REFERRER"), null))
+        assertEquals(
+            Launch.Default,
+            Launch.fromExtras(setOf("android.intent.extra.REFERRER"), null)
+        )
     }
 
     @Test fun aRunExtraThatIsNotAStringIsRejected() {
@@ -161,15 +200,24 @@ class LaunchTest {
     @Test fun anInvalidRunCarriesTheKeyPath() {
         assertEquals(
             Launch.Invalid("renderer.lod_eror_pixels: unknown key"),
-            Launch.fromExtras(setOf(RUN_EXTRA), """{"schema_version": 1, "renderer": {"lod_eror_pixels": 0.5}}"""),
+            Launch.fromExtras(
+                setOf(RUN_EXTRA),
+                """{"schema_version": 1, "renderer": {"lod_eror_pixels": 0.5}}"""
+            )
         )
     }
 
     @Test fun anAcceptedRunKeepsTheCompactDocument() {
-        val launch = Launch.fromExtras(setOf(RUN_EXTRA), """{ "schema_version" : 1, "run": { "seconds": 30 } }""")
+        val launch = Launch.fromExtras(
+            setOf(RUN_EXTRA),
+            """{ "schema_version" : 1, "run": { "seconds": 30 } }"""
+        )
         assertEquals(
-            Launch.Run(RunFile(run = RunSchedule(30f)), """{"schema_version":1,"run":{"seconds":30}}"""),
-            launch,
+            Launch.Run(
+                RunFile(run = RunSchedule(30f)),
+                """{"schema_version":1,"run":{"seconds":30}}"""
+            ),
+            launch
         )
     }
 }

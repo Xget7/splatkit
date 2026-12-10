@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Android Lint for the SDK and the dev app, which fail their build on any warning. -->
+<lint>
+    <!-- These compare against the newest releases online, so an unchanged tree would turn red. -->
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="OldTargetApi" severity="ignore" />
+    <!-- SplatKit ships arm64-v8a only: the renderer targets Vulkan phones. -->
+    <issue id="ChromeOsAbiSupport" severity="ignore" />
+</lint>

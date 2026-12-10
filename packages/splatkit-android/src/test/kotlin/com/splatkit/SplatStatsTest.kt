@@ -1,13 +1,18 @@
 package com.splatkit
 
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 
 class SplatStatsTest {
     @Test fun decodesTimingsFlagsAndCompletedCounts() {
         val snapshot = SplatStats()
         val result = decodeSplatStats(
-            floatArrayOf(60f, 16f, 7f, 3f, 500000f, 1f, 0f, 123f, 2f), snapshot
+            floatArrayOf(60f, 16f, 7f, 3f, 500000f, 1f, 0f, 123f, 2f),
+            snapshot
         )
         assertSame(snapshot, result)
         assertEquals(60f, result.fps, 0f)

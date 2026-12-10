@@ -9,5 +9,5 @@ package com.splatkit
 data class CharacterSettings(
     val eyeHeight: Float = 1.5f,
     val bodyRadius: Float = 0.35f,
-    val stepHeight: Float = 0.35f,
+    val stepHeight: Float = 0.35f
 )

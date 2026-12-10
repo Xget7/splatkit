@@ -17,10 +17,12 @@ android {
             cmake {
                 arguments += listOf(
                     "-DANDROID_STL=c++_static",
-                    "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
+                    "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
                 )
                 val sh8 = providers.gradleProperty("splatkitVulkanSh8").orElse("false").get()
-                require(sh8 == "true" || sh8 == "false") { "splatkitVulkanSh8 must be true or false" }
+                require(sh8 == "true" || sh8 == "false") {
+                    "splatkitVulkanSh8 must be true or false"
+                }
                 arguments += "-DSPLATKIT_VULKAN_SH8=${if (sh8 == "true") "ON" else "OFF"}"
                 cppFlags += listOf("-std=c++17")
             }
@@ -39,6 +41,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+
+    // Fails the build on any warning; lint.xml at the repo root lists the checks left out.
+    lint {
+        warningsAsErrors = true
+        lintConfig = rootProject.file("../../lint.xml")
+    }
 }
 
 dependencies {
@@ -54,7 +62,9 @@ mavenPublishing {
     if (project.findProperty("signingInMemoryKey") != null) signAllPublications()
     pom {
         name.set("SplatKit Android")
-        description.set("Native 3D Gaussian splatting (3DGS) viewer for Android: Vulkan GPU visibility, radix sorting, hierarchical LOD, spherical harmonics, and walk navigation with colliders.")
+        description.set(
+            "Native 3D Gaussian splatting (3DGS) viewer for Android: Vulkan GPU visibility, radix sorting, hierarchical LOD, spherical harmonics, and walk navigation with colliders."
+        )
         url.set("https://github.com/Xget7/splatkit")
         licenses {
             license {

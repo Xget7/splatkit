@@ -16,13 +16,19 @@ data class RenderQuality(
     /** See [SplatSurfaceView.linearBlending]. */
     val linearBlending: Boolean = false,
     /** See [SplatSurfaceView.cullMarginDegrees]. */
-    val cullMarginDegrees: Float = 10f,
+    val cullMarginDegrees: Float = 10f
 ) {
     companion object {
         val LOW = RenderQuality(renderScale = 0.5f, shDegree = 0, splatBudget = 500_000)
         val MEDIUM = RenderQuality(renderScale = 0.7f, shDegree = 1, splatBudget = 0)
         val HIGH = RenderQuality(renderScale = 1f, shDegree = 3, splatBudget = 0)
-        val ULTRA = RenderQuality(renderScale = 1.5f, shDegree = 3, splatBudget = 0, cullMarginDegrees = 20f)
+        val ULTRA =
+            RenderQuality(
+                renderScale = 1.5f,
+                shDegree = 3,
+                splatBudget = 0,
+                cullMarginDegrees = 20f
+            )
 
         /** The preset named by [name], case insensitive, or null. */
         fun named(name: String): RenderQuality? = when (name.lowercase()) {

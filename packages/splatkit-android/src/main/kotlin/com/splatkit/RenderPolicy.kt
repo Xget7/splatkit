@@ -1,10 +1,9 @@
 package com.splatkit
 
-/**
- * The renderer-applicable policy, shared with the JS contract and the C++ engine. Enum
- * wire values and numeric ranges must stay identical across the three so the JS
- * authority and the native re-validation agree; keep them in step.
- */
+// The renderer-applicable policy, shared with the JS contract and the C++ engine. Enum
+// wire values and numeric ranges must stay identical across the three so the JS
+// authority and the native re-validation agree; keep them in step.
+
 /** Sort depth-key width: 16 quantizes camera depth linearly, 32 keeps the float bits. */
 enum class SortDepth(val wire: Int) {
     BITS_16(16),
@@ -15,16 +14,19 @@ enum class SortDepth(val wire: Int) {
     }
 }
 
+/** One step of 8-bit alpha. */
+private const val ALPHA_STEP = 1f / 255f
+
 /** Renderer policy values. See the C++ RenderPolicy for the field meanings. */
 data class RenderPolicy(
     val lodErrorPixels: Float = 1f,
     val lodSplatLimit: Int = 0,
-    val alphaThreshold: Float = 1f / 255f,
+    val alphaThreshold: Float = ALPHA_STEP,
     val subpixelThreshold: Float = 1f,
     val enableFrustumCulling: Boolean = true,
     val enableHiZOcclusion: Boolean = false,
     val enableEarlyTermination: Boolean = true,
-    val sortDepth: SortDepth = SortDepth.BITS_16,
+    val sortDepth: SortDepth = SortDepth.BITS_16
 )
 
 /** Which fields one backend can apply. A false field resolves to [Fallback]. */
@@ -40,14 +42,14 @@ data class RenderPolicySupport(
     val minLodErrorPixels: Float = 0f,
     val maxLodErrorPixels: Float = 0f,
     val minSubpixelThreshold: Float = 0f,
-    val maxSubpixelThreshold: Float = 0f,
+    val maxSubpixelThreshold: Float = 0f
 )
 
 /** Resource ceilings and device features, from the native adapter. */
 data class SplatLimits(
     val maxLodCapacitySplats: Int,
     val minResidencyCapacitySplats: Int,
-    val maxResidencyCapacitySplats: Int,
+    val maxResidencyCapacitySplats: Int
 )
 
 data class DeviceCapabilities(
@@ -56,7 +58,7 @@ data class DeviceCapabilities(
     val supportsSubgroups: Boolean,
     val maxTextureDimension: Int,
     val policy: RenderPolicySupport,
-    val fallback: RenderPolicy,
+    val fallback: RenderPolicy
 )
 
 /**
@@ -70,10 +72,11 @@ data class RenderPolicyResolution(
     val warnings: List<String> = emptyList(),
     val accepted: Boolean = true,
     val preparationFailed: Boolean = false,
-    val error: String? = null,
+    val error: String? = null
 )
 
 const val RENDER_POLICY_FIELDS = 8
+
 /** accepted, preparationFailed, then the effective policy. */
 const val RENDER_POLICY_RESOLUTION_FIELDS = RENDER_POLICY_FIELDS + 2
 const val CAPABILITY_FIELDS = 26
@@ -89,7 +92,9 @@ fun renderPolicyError(policy: RenderPolicy): String? {
     if (policy.lodSplatLimit < 0) {
         return "lodSplatLimit must be non-negative"
     }
-    if (!policy.alphaThreshold.isFinite() || policy.alphaThreshold < 0f || policy.alphaThreshold > 1f) {
+    if (!policy.alphaThreshold.isFinite() || policy.alphaThreshold < 0f ||
+        policy.alphaThreshold > 1f
+    ) {
         return "alphaThreshold must be finite and in [0, 1]"
     }
     if (!policy.subpixelThreshold.isFinite() || policy.subpixelThreshold < 0f) {
@@ -99,6 +104,7 @@ fun renderPolicyError(policy: RenderPolicy): String? {
 }
 
 /** Fills out[offset..offset+7] with the JNI policy layout. */
+@Suppress("MagicNumber") // positions in the layout JniConversions.h documents
 fun encodeRenderPolicy(policy: RenderPolicy, out: DoubleArray, offset: Int = 0) {
     out[offset] = policy.lodErrorPixels.toDouble()
     out[offset + 1] = policy.alphaThreshold.toDouble()
@@ -110,6 +116,7 @@ fun encodeRenderPolicy(policy: RenderPolicy, out: DoubleArray, offset: Int = 0) 
     out[offset + 7] = policy.lodSplatLimit.toDouble()
 }
 
+@Suppress("MagicNumber") // positions in the layout JniConversions.h documents
 fun decodeRenderPolicy(source: DoubleArray, offset: Int = 0): RenderPolicy = RenderPolicy(
     lodErrorPixels = source[offset].toFloat(),
     alphaThreshold = source[offset + 1].toFloat(),
@@ -118,31 +125,35 @@ fun decodeRenderPolicy(source: DoubleArray, offset: Int = 0): RenderPolicy = Ren
     enableHiZOcclusion = source[offset + 4] != 0.0,
     enableEarlyTermination = source[offset + 5] != 0.0,
     sortDepth = SortDepth.fromWire(source[offset + 6].toInt()) ?: SortDepth.BITS_16,
-    lodSplatLimit = source[offset + 7].toInt(),
+    lodSplatLimit = source[offset + 7].toInt()
 )
 
 /**
  * Decodes the [RENDER_POLICY_RESOLUTION_FIELDS] JNI array with the messages native returned
  * beside it: the reason when rejected, otherwise one warning per fallback.
  */
-fun decodeRenderPolicyResolution(source: DoubleArray, messages: Array<String>): RenderPolicyResolution {
+fun decodeRenderPolicyResolution(
+    source: DoubleArray,
+    messages: Array<String>
+): RenderPolicyResolution {
     val accepted = source[0] != 0.0
     return RenderPolicyResolution(
         effective = decodeRenderPolicy(source, 2),
         warnings = if (accepted) messages.toList() else emptyList(),
         accepted = accepted,
         preparationFailed = !accepted && source[1] != 0.0,
-        error = if (accepted) null else messages.firstOrNull() ?: "render policy rejected",
+        error = if (accepted) null else messages.firstOrNull() ?: "render policy rejected"
     )
 }
 
 /** Decodes the [CAPABILITY_FIELDS] JNI array: limits, flags, policy support, fallback. */
+@Suppress("MagicNumber") // positions in the layout JniConversions.h documents
 fun decodeDeviceCapabilities(source: DoubleArray, offset: Int = 0): DeviceCapabilities =
     DeviceCapabilities(
         limits = SplatLimits(
             maxLodCapacitySplats = source[offset].toInt(),
             minResidencyCapacitySplats = source[offset + 1].toInt(),
-            maxResidencyCapacitySplats = source[offset + 2].toInt(),
+            maxResidencyCapacitySplats = source[offset + 2].toInt()
         ),
         supportsHiZOcclusion = source[offset + 3] != 0.0,
         supportsSubgroups = source[offset + 4] != 0.0,
@@ -159,7 +170,7 @@ fun decodeDeviceCapabilities(source: DoubleArray, offset: Int = 0): DeviceCapabi
             maxLodErrorPixels = source[offset + 14].toFloat(),
             minSubpixelThreshold = source[offset + 15].toFloat(),
             maxSubpixelThreshold = source[offset + 16].toFloat(),
-            lodSplatLimit = source[offset + 17] != 0.0,
+            lodSplatLimit = source[offset + 17] != 0.0
         ),
-        fallback = decodeRenderPolicy(source, offset + 18),
+        fallback = decodeRenderPolicy(source, offset + 18)
     )

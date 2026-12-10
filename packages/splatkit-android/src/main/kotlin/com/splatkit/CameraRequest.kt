@@ -7,11 +7,16 @@ data class CameraRequest(
     val radius: Float,
     val azimuth: Float,
     val elevation: Float,
-    val orbitRadiansPerSecond: Float,
+    val orbitRadiansPerSecond: Float
 )
 
-enum class CameraMode(val wire: Int) { FIRST_PERSON(0), ORBIT(1);
-    companion object { fun fromWire(value: Int): CameraMode? = entries.firstOrNull { it.wire == value } }
+enum class CameraMode(val wire: Int) {
+    FIRST_PERSON(0),
+    ORBIT(1);
+
+    companion object {
+        fun fromWire(value: Int): CameraMode? = entries.firstOrNull { it.wire == value }
+    }
 }
 
 data class CameraState(
@@ -21,7 +26,11 @@ data class CameraState(
     val radius: Float,
     val azimuth: Float,
     val elevation: Float,
-    val orbitRadiansPerSecond: Float,
+    val orbitRadiansPerSecond: Float
 )
 
-data class CameraResolution(val effective: CameraState, val accepted: Boolean, val error: String = "")
+data class CameraResolution(
+    val effective: CameraState,
+    val accepted: Boolean,
+    val error: String = ""
+)

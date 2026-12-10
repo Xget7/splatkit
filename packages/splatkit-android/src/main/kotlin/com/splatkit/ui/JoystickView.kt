@@ -1,5 +1,6 @@
 package com.splatkit.ui
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -17,10 +18,8 @@ import kotlin.math.min
  * [com.splatkit.SplatSurfaceView] and feeds `setWalkVelocity(y * speed, x * speed)`. A host
  * with its own controls ignores this class entirely.
  */
-class JoystickView @JvmOverloads constructor(
-    context: Context,
-    attrs: AttributeSet? = null,
-) : View(context, attrs) {
+class JoystickView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
+    View(context, attrs) {
 
     /** Called on every change, and with (0, 0) when the finger lifts. */
     var onMove: ((x: Float, y: Float) -> Unit)? = null
@@ -54,6 +53,8 @@ class JoystickView @JvmOverloads constructor(
         canvas.drawCircle(cx + knobX * travel, cy - knobY * travel, knobRadius, knobPaint)
     }
 
+    // A drag sets the stick; it has no click action for performClick to run.
+    @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
@@ -66,6 +67,7 @@ class JoystickView @JvmOverloads constructor(
                 }
                 update(dx, dy)
             }
+
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 update(0f, 0f)
             }

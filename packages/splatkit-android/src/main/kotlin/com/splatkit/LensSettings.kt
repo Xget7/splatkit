@@ -12,7 +12,4 @@ data class DepthRange(val nearPlane: Float, val farPlane: Float)
  * 16-bit sort keys tie every depth past 65,536 times the near plane; a deeper world needs
  * [SortDepth.BITS_32].
  */
-data class LensSettings(
-    val fieldOfViewDegrees: Float? = null,
-    val depthRange: DepthRange? = null,
-)
+data class LensSettings(val fieldOfViewDegrees: Float? = null, val depthRange: DepthRange? = null)

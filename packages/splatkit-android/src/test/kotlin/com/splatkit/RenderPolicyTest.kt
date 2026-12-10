@@ -17,7 +17,7 @@ class RenderPolicyTest {
             enableFrustumCulling = false,
             enableHiZOcclusion = true,
             enableEarlyTermination = false,
-            sortDepth = SortDepth.BITS_16,
+            sortDepth = SortDepth.BITS_16
         )
         val encoded = DoubleArray(RENDER_POLICY_FIELDS)
         encodeRenderPolicy(policy, encoded)
@@ -43,7 +43,9 @@ class RenderPolicyTest {
         assertTrue(renderPolicyError(RenderPolicy(alphaThreshold = 1.5f)) != null)
         assertTrue(renderPolicyError(RenderPolicy(alphaThreshold = -0.1f)) != null)
         assertTrue(renderPolicyError(RenderPolicy(subpixelThreshold = -1f)) != null)
-        assertTrue(renderPolicyError(RenderPolicy(subpixelThreshold = Float.POSITIVE_INFINITY)) != null)
+        assertTrue(
+            renderPolicyError(RenderPolicy(subpixelThreshold = Float.POSITIVE_INFINITY)) != null
+        )
     }
 
     @Test
@@ -53,12 +55,19 @@ class RenderPolicyTest {
         val effective = RenderPolicy(subpixelThreshold = 2f, sortDepth = SortDepth.BITS_16)
         encodeRenderPolicy(effective, values, offset = 2)
 
-        val resolution = decodeRenderPolicyResolution(values, arrayOf("alphaThreshold fell back", "enableHiZOcclusion fell back"))
+        val resolution =
+            decodeRenderPolicyResolution(
+                values,
+                arrayOf("alphaThreshold fell back", "enableHiZOcclusion fell back")
+            )
         assertTrue(resolution.accepted)
         assertFalse(resolution.preparationFailed)
         assertNull(resolution.error)
         assertEquals(effective, resolution.effective)
-        assertEquals(listOf("alphaThreshold fell back", "enableHiZOcclusion fell back"), resolution.warnings)
+        assertEquals(
+            listOf("alphaThreshold fell back", "enableHiZOcclusion fell back"),
+            resolution.warnings
+        )
     }
 
     @Test
@@ -82,15 +91,15 @@ class RenderPolicyTest {
         values[0] = 4_000_000.0
         values[1] = 100_000.0
         values[2] = 8_000_000.0
-        values[4] = 1.0           // subgroups
+        values[4] = 1.0 // subgroups
         values[5] = 16_384.0
-        values[8] = 1.0           // policy.subpixelThreshold supported
-        values[12] = 1.0          // policy.sortDepth supported
-        values[17] = 1.0          // policy.lodSplatLimit supported
-        values[18] = 1.0          // fallback lodErrorPixels
-        values[21] = 1.0          // fallback frustum culling
-        values[24] = 32.0         // fallback sortDepth
-        values[25] = 0.0          // fallback lodSplatLimit
+        values[8] = 1.0 // policy.subpixelThreshold supported
+        values[12] = 1.0 // policy.sortDepth supported
+        values[17] = 1.0 // policy.lodSplatLimit supported
+        values[18] = 1.0 // fallback lodErrorPixels
+        values[21] = 1.0 // fallback frustum culling
+        values[24] = 32.0 // fallback sortDepth
+        values[25] = 0.0 // fallback lodSplatLimit
 
         val capabilities = decodeDeviceCapabilities(values)
         assertEquals(4_000_000, capabilities.limits.maxLodCapacitySplats)

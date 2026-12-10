@@ -13,6 +13,7 @@ private const val VSYNC_JITTER_NANOS = 2_000_000L
  */
 internal class FramePacing {
     private var minFrameNanos = 0L
+
     // Choreographer timestamps come from System.nanoTime, far from zero, so the first vsync draws.
     private var lastFrameNanos = 0L
 
@@ -20,7 +21,8 @@ internal class FramePacing {
     var maxFramesPerSecond: Float? = null
         set(value) {
             field = value
-            minFrameNanos = if (value == null) 0L else (NANOS_PER_SECOND / value).toLong() - VSYNC_JITTER_NANOS
+            minFrameNanos =
+                if (value == null) 0L else (NANOS_PER_SECOND / value).toLong() - VSYNC_JITTER_NANOS
         }
 
     /** True when the vsync at [frameTimeNanos] should draw, which then counts as the last drawn frame. */

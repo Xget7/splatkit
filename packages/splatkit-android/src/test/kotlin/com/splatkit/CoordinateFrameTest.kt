@@ -1,6 +1,7 @@
 package com.splatkit
 
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CoordinateFrameTest {
@@ -15,7 +16,9 @@ class CoordinateFrameTest {
     }
 
     @Test fun acceptsExactlyTheFortyEightFramesOnThreeDistinctAxes() {
-        val accepted = letters.flatMap { x -> letters.flatMap { y -> letters.map { z -> "$x$y$z" } } }
+        val accepted = letters.flatMap { x ->
+            letters.flatMap { y -> letters.map { z -> "$x$y$z" } }
+        }
             .mapNotNull { CoordinateFrame.parse(it) }
         assertEquals(48, accepted.size)
         accepted.forEach { assertEquals(it, CoordinateFrame.parse(it.letters)) }

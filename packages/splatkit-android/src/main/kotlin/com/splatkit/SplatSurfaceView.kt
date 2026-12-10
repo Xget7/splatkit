@@ -1,5 +1,6 @@
 package com.splatkit
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -8,8 +9,8 @@ import android.util.Log
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
-import com.splatkit.engine.SplatEngine
 import com.splatkit.engine.RenderThread
+import com.splatkit.engine.SplatEngine
 import com.splatkit.input.MotionInput
 import com.splatkit.input.TouchInput
 import java.io.File
@@ -23,6 +24,7 @@ private const val MAX_SH_DEGREE = 3
 private const val MIN_RESIDENCY_BUDGET = 100_000
 private const val MAX_RESIDENCY_BUDGET = 8_000_000
 private const val DEFAULT_RESIDENCY_BUDGET = 2_000_000
+
 // A cap past the fastest panels changes nothing; one under a frame a second is a stalled view.
 private const val MIN_FRAME_RATE_CAP = 1f
 private const val MAX_FRAME_RATE_CAP = 240f
@@ -31,7 +33,7 @@ internal fun dispatchSplatEvent(
     listener: SplatSurfaceView.Listener,
     event: SplatEngine.Event,
     message: String,
-    splatCount: Int,
+    splatCount: Int
 ) {
     when (event) {
         SplatEngine.Event.WORLD_READY -> listener.onWorldReady(splatCount)
@@ -55,15 +57,16 @@ internal fun dispatchSplatEvent(
  * wherever it likes, and drives [setWalkVelocity] or [walk] from it.
  * [com.splatkit.ui.JoystickView] is one such control, for a host that wants a ready-made one.
  */
-class SplatSurfaceView @JvmOverloads constructor(
-    context: Context,
-    attrs: AttributeSet? = null,
-) : SurfaceView(context, attrs), SurfaceHolder.Callback {
+class SplatSurfaceView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
+    SurfaceView(context, attrs),
+    SurfaceHolder.Callback {
 
     private val renderThread = RenderThread(context.cacheDir.absolutePath)
-    private val motion = MotionInput(context, renderThread.renderHandler) { renderThread.setAttitude(it) }
+    private val motion =
+        MotionInput(context, renderThread.renderHandler) { renderThread.setAttitude(it) }
     private val touch = TouchInput(object : TouchInput.Listener {
-        override fun onLook(deltaYaw: Float, deltaPitch: Float) = renderThread.look(deltaYaw, deltaPitch)
+        override fun onLook(deltaYaw: Float, deltaPitch: Float) =
+            renderThread.look(deltaYaw, deltaPitch)
     })
     private var motionEnabled = false
     private var resumed = false
@@ -83,7 +86,9 @@ class SplatSurfaceView @JvmOverloads constructor(
     /** Radians per pixel dragged. */
     var lookSensitivity: Float
         get() = touch.lookSensitivity
-        set(value) { touch.lookSensitivity = value }
+        set(value) {
+            touch.lookSensitivity = value
+        }
 
     /**
      * Whether a drag on the view is allowed to turn the camera. A host that drives looking
@@ -124,11 +129,14 @@ class SplatSurfaceView @JvmOverloads constructor(
     interface Listener {
         /** The world is uploaded; its first GPU frame may still be pending. */
         fun onWorldReady(splatCount: Int) {}
+
         /** The GPU completed a frame drawing this world. Does not guarantee display scanout. */
         fun onWorldFrameReady(splatCount: Int) {}
         fun onGpuFailed(message: String) {}
+
         /** The bytes were not a readable SPZ, or the GPU refused them; the previous world stays. */
         fun onWorldFailed(message: String) {}
+
         /** Walk mode is on. */
         fun onColliderReady() {}
         fun onColliderFailed(message: String) {}
@@ -153,8 +161,10 @@ class SplatSurfaceView @JvmOverloads constructor(
 
     /** Applies load-time options on the render thread before scheduling this file's decode. */
     fun loadWorld(file: File, maxShDegree: Int, splatBudget: Int, residencyBudget: Int) {
-        require(maxShDegree in 0..MAX_SH_DEGREE && splatBudget >= 0 &&
-            residencyBudget in MIN_RESIDENCY_BUDGET..MAX_RESIDENCY_BUDGET)
+        require(
+            maxShDegree in 0..MAX_SH_DEGREE && splatBudget >= 0 &&
+                residencyBudget in MIN_RESIDENCY_BUDGET..MAX_RESIDENCY_BUDGET
+        )
         renderThread.loadWorldFile(file.absolutePath, maxShDegree, splatBudget, residencyBudget)
     }
 
@@ -178,8 +188,10 @@ class SplatSurfaceView @JvmOverloads constructor(
         set(value) = renderThread.setCameraPose(value)
 
     /** Applies a complete camera request after world framing, with one outcome on the main thread. */
-    fun applyCameraRequest(request: CameraRequest, completion: ((CameraResolution) -> Unit)? = null) =
-        renderThread.applyCameraRequest(request, completion)
+    fun applyCameraRequest(
+        request: CameraRequest,
+        completion: ((CameraResolution) -> Unit)? = null
+    ) = renderThread.applyCameraRequest(request, completion)
 
     val cameraState: CameraState? get() = renderThread.cameraState()
 
@@ -207,11 +219,8 @@ class SplatSurfaceView @JvmOverloads constructor(
      * Runs a finite azimuth turn in degrees at the average degrees per second. The engine
      * keeps drawing while it moves and idles when it finishes.
      */
-    fun animateOrbit(
-        degrees: Float,
-        degreesPerSecond: Float,
-        easeInOut: Boolean = false,
-    ): Boolean = renderThread.animateOrbit(degrees, degreesPerSecond, easeInOut)
+    fun animateOrbit(degrees: Float, degreesPerSecond: Float, easeInOut: Boolean = false): Boolean =
+        renderThread.animateOrbit(degrees, degreesPerSecond, easeInOut)
 
     /**
      * Applies a [RenderQuality] preset by setting [renderScale], [shDegree],
@@ -248,7 +257,9 @@ class SplatSurfaceView @JvmOverloads constructor(
      */
     var maxFramesPerSecond: Float? = null
         set(value) {
-            require(value == null || value.isFinite() && value > 0) { "maxFramesPerSecond must be finite and positive" }
+            require(value == null || (value.isFinite() && value > 0)) {
+                "maxFramesPerSecond must be finite and positive"
+            }
             field = value?.coerceIn(MIN_FRAME_RATE_CAP, MAX_FRAME_RATE_CAP)
             renderThread.setMaxFramesPerSecond(field)
         }
@@ -403,8 +414,10 @@ class SplatSurfaceView @JvmOverloads constructor(
      * GPU cannot prepare, keeps the previous policy; unsupported valid choices fall back with a
      * warning each. [completion] receives the outcome on the main thread, in request order.
      */
-    fun applyRenderPolicy(policy: RenderPolicy, completion: ((RenderPolicyResolution) -> Unit)? = null) =
-        renderThread.applyRenderPolicy(policy, completion)
+    fun applyRenderPolicy(
+        policy: RenderPolicy,
+        completion: ((RenderPolicyResolution) -> Unit)? = null
+    ) = renderThread.applyRenderPolicy(policy, completion)
 
     /** The policy currently applied, or null before the engine exists. Any thread. */
     val renderPolicy: RenderPolicy? get() = renderThread.renderPolicy()
@@ -464,7 +477,7 @@ class SplatSurfaceView @JvmOverloads constructor(
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         // Real drivers also report the change through the swapchain; the emulator does not,
         // so the size travels explicitly and the engine rebuilds when it differs.
-        Log.i(TAG, "surface changed to ${width}x${height}, display rotation ${display?.rotation}")
+        Log.i(TAG, "surface changed to ${width}x$height, display rotation ${display?.rotation}")
         motion.displayRotation = display?.rotation ?: 0
         renderThread.surfaceResized(width, height)
     }
@@ -473,5 +486,7 @@ class SplatSurfaceView @JvmOverloads constructor(
         renderThread.surfaceDestroyed()
     }
 
+    // Dragging turns the camera; the view has no click action for performClick to run.
+    @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean = touch.onTouchEvent(event)
 }

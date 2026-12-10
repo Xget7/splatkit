@@ -10,6 +10,7 @@ private const val MAX_LOD_CAPACITY_SPLATS = 4_000_000
 private const val MIN_RESIDENCY_CAPACITY_SPLATS = 100_000
 private const val MAX_RESIDENCY_CAPACITY_SPLATS = 8_000_000
 private const val MAX_SH_DEGREE = 3
+
 // The lens the engine accepts, which validateWorldRequest in contracts.ts must match.
 private const val MIN_FIELD_OF_VIEW_DEGREES = 10f
 private const val MAX_FIELD_OF_VIEW_DEGREES = 120f
@@ -23,12 +24,18 @@ private fun requireRequestId(requestId: String) {
 }
 
 private fun requireLocalPath(filePath: String) {
-    require(filePath.startsWith('/') && !filePath.startsWith("//") &&
-        !filePath.contains('\u0000') && filePath != "/") { "filePath must be an absolute local file" }
+    require(
+        filePath.startsWith('/') && !filePath.startsWith("//") &&
+            !filePath.contains('\u0000') && filePath != "/"
+    ) {
+        "filePath must be an absolute local file"
+    }
 }
 
 private fun requireReadableFile(filePath: String) {
-    require(File(filePath).isFile && File(filePath).canRead()) { "filePath must name a readable file" }
+    require(File(filePath).isFile && File(filePath).canRead()) {
+        "filePath must name a readable file"
+    }
 }
 
 internal data class WorldRequest(
@@ -43,11 +50,13 @@ internal data class WorldRequest(
     val nearPlane: Float? = null,
     val farPlane: Float? = null,
     /** Three letters naming the file's axes; null keeps each file's own frame. */
-    val sourceFrame: String? = null,
+    val sourceFrame: String? = null
 ) {
     val lens: LensSettings
-        get() = LensSettings(fieldOfViewDegrees,
-            if (nearPlane != null && farPlane != null) DepthRange(nearPlane, farPlane) else null)
+        get() = LensSettings(
+            fieldOfViewDegrees,
+            if (nearPlane != null && farPlane != null) DepthRange(nearPlane, farPlane) else null
+        )
 
     val frame: CoordinateFrame?
         get() = sourceFrame?.let { CoordinateFrame.parse(it) }
@@ -65,7 +74,9 @@ internal data class WorldRequest(
         require(lodCapacitySplats in 0..MAX_LOD_CAPACITY_SPLATS) {
             "lodCapacitySplats must be in 0..$MAX_LOD_CAPACITY_SPLATS"
         }
-        require(residencyCapacitySplats in MIN_RESIDENCY_CAPACITY_SPLATS..MAX_RESIDENCY_CAPACITY_SPLATS) {
+        require(
+            residencyCapacitySplats in MIN_RESIDENCY_CAPACITY_SPLATS..MAX_RESIDENCY_CAPACITY_SPLATS
+        ) {
             "residencyCapacitySplats must be in $MIN_RESIDENCY_CAPACITY_SPLATS..$MAX_RESIDENCY_CAPACITY_SPLATS"
         }
         fieldOfViewDegrees?.let {
@@ -73,10 +84,14 @@ internal data class WorldRequest(
                 "fieldOfViewDegrees must be in $MIN_FIELD_OF_VIEW_DEGREES..$MAX_FIELD_OF_VIEW_DEGREES"
             }
         }
-        require((nearPlane == null) == (farPlane == null)) { "nearPlane and farPlane must be set together" }
+        require((nearPlane == null) == (farPlane == null)) {
+            "nearPlane and farPlane must be set together"
+        }
         if (nearPlane != null && farPlane != null) {
-            require(nearPlane > 0f && farPlane.isFinite() && farPlane > nearPlane &&
-                farPlane / nearPlane <= MAX_DEPTH_RANGE_RATIO) {
+            require(
+                nearPlane > 0f && farPlane.isFinite() && farPlane > nearPlane &&
+                    farPlane / nearPlane <= MAX_DEPTH_RANGE_RATIO
+            ) {
                 "farPlane must be finite, beyond a positive nearPlane and at most $MAX_DEPTH_RANGE_RATIO times it"
             }
         }
@@ -115,9 +130,25 @@ internal class WorldSession {
     fun accept(token: Long, phase: String): Boolean {
         if (token != generation || failed) return false
         return when (phase) {
-            WorldPhase.UPLOADED -> if (uploaded) false else { uploaded = true; true }
-            WorldPhase.FRAME_READY -> if (!uploaded || frameReady) false else { frameReady = true; true }
-            WorldPhase.FAILED -> { failed = true; true }
+            WorldPhase.UPLOADED -> if (uploaded) {
+                false
+            } else {
+                uploaded = true
+                true
+            }
+
+            WorldPhase.FRAME_READY -> if (!uploaded || frameReady) {
+                false
+            } else {
+                frameReady = true
+                true
+            }
+
+            WorldPhase.FAILED -> {
+                failed = true
+                true
+            }
+
             else -> false
         }
     }

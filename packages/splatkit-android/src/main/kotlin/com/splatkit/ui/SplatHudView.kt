@@ -9,14 +9,16 @@ import com.splatkit.SplatStats
 import com.splatkit.SplatSurfaceView
 import java.util.Locale
 
+private const val REFRESH_MILLIS = 250L
+private const val TEXT_SIZE_SP = 12f
+private const val PADDING_DP = 8
+
 /**
  * A small monospace overlay with the GPU, frame rate, sort time and splat count.
  * Attach it to a [SplatSurfaceView] and it polls the stats four times a second.
  */
-class SplatHudView @JvmOverloads constructor(
-    context: Context,
-    attrs: AttributeSet? = null,
-) : TextView(context, attrs) {
+class SplatHudView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
+    TextView(context, attrs) {
 
     private var target: SplatSurfaceView? = null
     private val stats = SplatStats()
@@ -24,16 +26,16 @@ class SplatHudView @JvmOverloads constructor(
     private val tick = object : Runnable {
         override fun run() {
             refresh()
-            postDelayed(this, 250)
+            postDelayed(this, REFRESH_MILLIS)
         }
     }
 
     init {
         typeface = Typeface.MONOSPACE
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SIZE_SP)
         setTextColor(0xFFFFFFFF.toInt())
         setBackgroundColor(0x80000000.toInt())
-        val pad = (8 * resources.displayMetrics.density).toInt()
+        val pad = (PADDING_DP * resources.displayMetrics.density).toInt()
         setPadding(pad, pad, pad, pad)
     }
 
@@ -55,7 +57,13 @@ class SplatHudView @JvmOverloads constructor(
         val input = if (stats.motion) "gyro" else "touch"
         // The engine draws only when something changed, so a still scene reads as idle.
         val frame = if (stats.fps > 0f) {
-            String.format(Locale.US, "%5.1f fps  %5.1f ms  gpu %5.1f ms", stats.fps, stats.frameMillis, stats.gpuMillis)
+            String.format(
+                Locale.US,
+                "%5.1f fps  %5.1f ms  gpu %5.1f ms",
+                stats.fps,
+                stats.frameMillis,
+                stats.gpuMillis
+            )
         } else {
             "idle, last gpu ${String.format(Locale.US, "%.1f", stats.gpuMillis)} ms"
         }
@@ -63,7 +71,7 @@ class SplatHudView @JvmOverloads constructor(
             Locale.US,
             "%s\n%s\nsort %5.1f ms\n%,d drawn / %,d loaded\n%s, %s",
             view.gpuDescription, frame, stats.sortMillis,
-            stats.drawnSplatCount, stats.loadedSplatCount, mode, input,
+            stats.drawnSplatCount, stats.loadedSplatCount, mode, input
         )
     }
 }
