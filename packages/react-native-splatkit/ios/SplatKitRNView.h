@@ -1,9 +1,9 @@
-#import <UIKit/UIKit.h>
 #import <SplatKit/SKSplatEngine.h>
+#import <UIKit/UIKit.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
-typedef void (^SplatKitRNEventBlock)(NSDictionary *event);
+typedef void (^SplatKitRNEventBlock)(NSDictionary* event);
 
 /// Objective-C surface for the Fabric component.
 ///
@@ -38,12 +38,16 @@ typedef void (^SplatKitRNEventBlock)(NSDictionary *event);
 /// `path` names. Anything else, a `sourceFrame` that names no frame, or a lens the engine
 /// refuses, fails the load as an invalid request and keeps the current world. A nil
 /// `sourceFrame` keeps each file's own frame.
-- (void)loadWorld:(NSString *)path requestId:(NSString *)requestId kind:(NSInteger)kind
-      maxShDegree:(NSInteger)maxShDegree sourceFrame:(nullable NSString *)sourceFrame
-      lodCapacity:(NSInteger)lodCapacity residencyCapacity:(NSInteger)residencyCapacity
-             lens:(SKLensSettings)lens;
+- (void)loadWorld:(NSString*)path
+            requestId:(NSString*)requestId
+                 kind:(NSInteger)kind
+          maxShDegree:(NSInteger)maxShDegree
+          sourceFrame:(nullable NSString*)sourceFrame
+          lodCapacity:(NSInteger)lodCapacity
+    residencyCapacity:(NSInteger)residencyCapacity
+                 lens:(SKLensSettings)lens;
 /// Loads a collider GLB and enables walk mode when it is ready. An empty path releases it.
-- (void)loadCollider:(NSString *)path requestId:(NSString *)requestId;
+- (void)loadCollider:(NSString*)path requestId:(NSString*)requestId;
 /// The walker's shape, applied at once and to a collider loaded later. NO when a value is
 /// not a walkable one, and then the previous settings stay.
 - (BOOL)setCharacter:(SKCharacterSettings)character;
@@ -54,9 +58,10 @@ typedef void (^SplatKitRNEventBlock)(NSDictionary *event);
 - (void)setAnchor:(SKVec3)point;
 - (void)orbitWithDeltaAzimuth:(float)deltaAzimuth deltaElevation:(float)deltaElevation;
 - (void)dolly:(float)deltaRadius;
-- (void)focusRequestId:(NSString *)requestId x:(float)x y:(float)y;
-- (void)animateOrbitDegrees:(float)degrees degreesPerSecond:(float)degreesPerSecond
-              easeInOut:(BOOL)easeInOut;
+- (void)focusRequestId:(NSString*)requestId x:(float)x y:(float)y;
+- (void)animateOrbitDegrees:(float)degrees
+           degreesPerSecond:(float)degreesPerSecond
+                  easeInOut:(BOOL)easeInOut;
 /// Remembers the host policy without applying it; a revision of 0 or less forgets it. Every
 /// engine a later `loadWorld:` creates applies the remembered policy before decoding.
 - (void)setPolicy:(SKRenderPolicy)policy revision:(NSInteger)revision;
