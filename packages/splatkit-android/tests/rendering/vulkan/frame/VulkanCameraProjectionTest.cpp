@@ -21,7 +21,6 @@ void testValidProjection() {
   CameraUniform camera{};
   require(setCameraProjection(camera, projection(), 1200, 600), "valid perspective");
   require(std::abs(camera.nearPlane - 0.1f) < 1e-6f, "near plane");
-  require(std::abs(camera.farPlane - 100) < 0.01f, "far plane");
   require(camera.screenSize[0] == 1200 && camera.screenSize[1] == 600, "viewport axes");
   require(std::abs(camera.focal[0] - camera.focal[1]) < 1e-4f, "aspect-correct focal lengths");
   require(std::abs(camera.tanHalfFov[0] - 2 * std::tan(0.5f)) < 1e-6f &&
@@ -29,6 +28,15 @@ void testValidProjection() {
           "field of view per axis");
   require(setCameraProjection(camera, projection(), 600, 1200), "rotated window extent");
   require(camera.focal[1] == 4 * camera.focal[0], "focal uses the window orientation");
+}
+
+// The engine's default lens has no far plane: every depth beyond near is drawn.
+void testUnboundedProjection() {
+  CameraUniform camera{};
+  const auto unbounded =
+      splat::Mat4::perspective(1, 2, 0.1f, std::numeric_limits<float>::infinity());
+  require(setCameraProjection(camera, unbounded, 1200, 600), "infinite far plane");
+  require(std::abs(camera.nearPlane - 0.1f) < 1e-6f, "near plane of the infinite projection");
 }
 
 void testInvalidViewportAndFov() {
@@ -53,8 +61,10 @@ void testInvalidDepthRange() {
   // These used to reach the shader, including an empty low16 candidate list. Validation
   // must now reject them independently of candidate count and sort key width.
   require(!setCameraProjection(camera, splat::Mat4::identity(), 1200, 600), "identity projection");
-  for (const float coefficient : {0.0f, -1.0f, 1.0f, std::numeric_limits<float>::infinity(),
-                                  std::numeric_limits<float>::quiet_NaN()}) {
+  // Between -1 and 0 the far plane would sit behind the camera.
+  for (const float coefficient :
+       {0.0f, -0.5f, -0.999f, 1.0f, std::numeric_limits<float>::infinity(),
+        std::numeric_limits<float>::quiet_NaN()}) {
     auto invalid = projection();
     invalid.at(2, 2) = coefficient;
     require(!setCameraProjection(camera, invalid, 1200, 600), "invalid depth coefficient");
@@ -68,14 +78,14 @@ void testInvalidDepthRange() {
   require(!setCameraProjection(camera, splat::Mat4::perspective(1, 2, 100, 0.1f), 1200, 600),
           "reversed depth range");
   require(setCameraProjection(camera, projection(), 1200, 600), "valid frame after rejection");
-  require(std::abs(camera.nearPlane - 0.1f) < 1e-6f && std::abs(camera.farPlane - 100) < 0.01f,
-          "recovery replaces rejected depth range");
+  require(std::abs(camera.nearPlane - 0.1f) < 1e-6f, "recovery replaces rejected depth range");
 }
 }  // namespace
 
 int main() {
   try {
     testValidProjection();
+    testUnboundedProjection();
     testInvalidViewportAndFov();
     testInvalidDepthRange();
     std::puts("PASS camera projection: viewport, focal lengths, FOV, depth range and recovery");

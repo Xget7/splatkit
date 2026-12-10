@@ -59,16 +59,6 @@ bool visible(Splat s, uint index, out uint key, out ProjectedSplat record) {
       !finiteFloat(v.radius))
     return false;
 
-  // A covariance-derived view-space depth interval makes near-plane handling conservative.
-  mat3 source = mat3(c0.x, c0.y, c1.x,
-                     c0.y, c1.y, c2.x,
-                     c1.x, c2.x, c2.y);
-  vec3 viewZ = vec3(cam.view[0][2], cam.view[1][2], cam.view[2][2]);
-  float depthSigma = sqrt(max(dot(viewZ, source * viewZ), 0.0));
-  float depthExtent = v.radius * depthSigma;
-  if (v.viewPos.z - depthExtent > -cam.nearPlane || v.viewPos.z + depthExtent < -cam.farPlane)
-    return false;
-
   float depth = -v.viewPos.z;
   if (!finiteFloat(depth) || depth <= 0.0) return false;
   key = floatBitsToUint(depth);

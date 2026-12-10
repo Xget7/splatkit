@@ -405,6 +405,41 @@ void testCameraCutoff(const Gpu& gpu, VulkanVisibilityPass& pass, const Fixture&
   std::puts("PASS the camera's cutoff keeps a 0.75 px footprint at 0.5 px and drops it at 1 px");
 }
 
+// MetalVisibilityPassKeysTest.AnUnboundedProjectionKeepsSplatsPastEveryFarPlane is the same case.
+void testUnboundedFarPlane(const Gpu& gpu, VulkanVisibilityPass& pass, const Fixture& f) {
+  // Sigma 10 at depth 300 with focal 500: a 17 px footprint, past the 100 m far plane.
+  splat::SplatCloud cloud;
+  cloud.positions = {0, 0, -300};
+  cloud.covariances = {100, 0, 0, 100, 0, 100};
+  cloud.colors = {1, 1, 1};
+  cloud.alphas = {1};
+  auto splats = upload(gpu, packSplats(cloud));
+  require(pass.reserve(1), "unbounded output capacity");
+  auto in = f.input();
+  in.splats = splats->handle();
+  in.splatsBytes = splats->size();
+  in.sourceCount = 1;
+  const auto projection =
+      splat::Mat4::perspective(1, 1, 0.1f, std::numeric_limits<float>::infinity());
+  CameraUniform unbounded = camera();
+  require(splatkit::setCameraProjection(unbounded, projection, 1000, 1000),
+          "unbounded camera projection");
+  for (auto bits : {KeyBits::full32, KeyBits::low16}) {
+    in.keyBits = bits;
+    f.setCamera(camera());
+    membership(run(gpu, pass, in), {});
+    f.setCamera(unbounded);
+    const auto kept = run(gpu, pass, in);
+    membership(kept, {0});
+    const uint32_t expected = expectedDepthKey(300, bits, in.keyOrder);
+    require(bits == KeyBits::full32 ? kept.keys[0] == expected
+                                    : expected < 65535 && kept.keys[0] == expected,
+            "the depth key of 300 m stays exact and inside 16 bits");
+  }
+  f.setCamera(camera());
+  std::puts("PASS a 100 m far plane culls a splat at 300 m and the unbounded projection keeps it");
+}
+
 std::pair<float, float> halves(uint32_t packed) {
   return {splat::fromHalf(static_cast<uint16_t>(packed & 0xffffu)),
           splat::fromHalf(static_cast<uint16_t>(packed >> 16))};
@@ -822,6 +857,7 @@ void tests(const Gpu& gpu) {
   testDescriptorRejection(gpu, *pass, f);
   testQuadExtent(gpu, *pass, f);
   testCameraCutoff(gpu, *pass, f);
+  testUnboundedFarPlane(gpu, *pass, f);
   testProjectedRecord(gpu, *pass, f);
   testDegree3Color(gpu, *pass, f);
   testReveal(gpu, *pass, f);

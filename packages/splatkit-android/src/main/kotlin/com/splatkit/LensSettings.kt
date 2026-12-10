@@ -5,11 +5,12 @@ data class DepthRange(val nearPlane: Float, val farPlane: Float)
 
 /**
  * The lens the view draws, picks and frames through. A null field keeps the engine default:
- * a 65 degree vertical field of view and a depth range of 0.05 to 200.
+ * a 65 degree vertical field of view, a near plane at 0.05 and no far plane.
  *
  * [fieldOfViewDegrees] is vertical, 10 to 120. [depthRange] needs a positive near plane under
- * the far one, at most 100,000 times nearer: wider, the shaders lose the far plane to float
- * precision. A far plane past 200 also coarsens 16-bit sort keys, which span the range.
+ * the far one, at most 100,000 times nearer: wider, the float projection loses the far plane.
+ * 16-bit sort keys tie every depth past 65,536 times the near plane; a deeper world needs
+ * [SortDepth.BITS_32].
  */
 data class LensSettings(
     val fieldOfViewDegrees: Float? = null,

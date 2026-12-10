@@ -20,10 +20,11 @@ inline bool setCameraProjection(CameraUniform& camera, const splat::Mat4& projec
     for (const float value : {camera.screenSize[axis], camera.focal[axis], camera.tanHalfFov[axis]})
       if (!std::isfinite(value) || value <= 0) return false;
   }
+  // Forward-Z perspective (Mat4::perspective): proj(2, 2) is far / (near - far), under -1 for a
+  // far plane beyond near and -1 for an unbounded one. The shaders cull against proj itself;
+  // only the depth keys need the near plane.
   camera.nearPlane = projection.at(2, 3) / projection.at(2, 2);
-  camera.farPlane = projection.at(2, 3) / (projection.at(2, 2) + 1);
-  return std::isfinite(camera.nearPlane) && std::isfinite(camera.farPlane) &&
-         camera.nearPlane > 0 && camera.farPlane > camera.nearPlane;
+  return std::isfinite(camera.nearPlane) && camera.nearPlane > 0 && projection.at(2, 2) <= -1;
 }
 
 }  // namespace splatkit
