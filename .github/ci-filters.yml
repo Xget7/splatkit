@@ -50,6 +50,13 @@ kotlin-lint:
   - 'scripts/lint-kotlin.sh'
   - 'scripts/lint-tools.sh'
 
+# scripts/lint-swift.sh reads every Swift file and this config.
+swift-lint:
+  - '**/*.swift'
+  - '.swiftlint.yml'
+  - 'scripts/lint-swift.sh'
+  - 'scripts/lint-tools.sh'
+
 prepare-world:
   - *splat-core
   - 'scripts/prepare-world.sh'
@@ -115,6 +122,7 @@ unknown:
   - '!.editorconfig'
   - '!detekt.yml'
   - '!lint.xml'
+  - '!.swiftlint.yml'
   - '!.githooks/**'
   - '!.vscode/**'
   - '!Package.swift'

@@ -7,6 +7,7 @@ lint_tools_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/build/lint-tool
 
 # name -> "url sha256 [path inside the zip]"
 lint_tool_source() {
+  local swiftlint="https://github.com/realm/SwiftLint/releases/download/0.65.1"
   case "$1" in
     ktlint)
       echo "https://github.com/pinterest/ktlint/releases/download/1.8.0/ktlint" \
@@ -14,13 +15,28 @@ lint_tool_source() {
     detekt)
       echo "https://github.com/detekt/detekt/releases/download/v1.23.8/detekt-cli-1.23.8-all.jar" \
         "2ce2ff952e150baf28a29cda70a363b0340b3e81a55f43e51ec5edffc3d066c1" ;;
-    *) return 1 ;;
+    # Linux takes the static build, which needs no Swift toolchain; without SourceKit it
+    # skips statement_position, which macOS still checks.
+    swiftlint)
+      case "$(uname -s)-$(uname -m)" in
+        Darwin-*)
+          echo "$swiftlint/portable_swiftlint.zip" \
+            "c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0" swiftlint ;;
+        Linux-x86_64)
+          echo "$swiftlint/swiftlint_linux_amd64.zip" \
+            "caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d" swiftlint-static ;;
+        Linux-aarch64)
+          echo "$swiftlint/swiftlint_linux_arm64.zip" \
+            "9ffa52f478e6d8eb485d37d14715ffac90abc81c58f3370d598bf75be05605f8" swiftlint-static ;;
+        *) echo "SwiftLint ships no build for $(uname -s) $(uname -m)" >&2; return 1 ;;
+      esac ;;
+    *) echo "unknown lint tool: $1" >&2; return 1 ;;
   esac
 }
 
 lint_tool() {
   local name="$1" source url sha inner file
-  source="$(lint_tool_source "$name")" || { echo "unknown lint tool: $name" >&2; return 2; }
+  source="$(lint_tool_source "$name")" || return 2
   read -r url sha inner <<<"$source"
   file="$lint_tools_dir/$sha/$(basename "$url")"
   if [[ ! -f "$file" ]]; then

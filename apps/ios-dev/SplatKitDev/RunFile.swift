@@ -92,7 +92,8 @@ enum RunFileError: Error, Equatable, CustomStringConvertible {
             case .atMost(let bound): "must be at most \(Self.format(bound))"
             case .nonZero: "must not be 0"
             case .nonEmpty: "must not be empty"
-            case .axisLetters: "expected one letter of each of \(RunFile.World.axes.joined(separator: ", "))"
+            case .axisLetters:
+                "expected one letter of each of \(RunFile.World.axes.joined(separator: ", "))"
             case .outOfRange: "out of range"
             }
         }
@@ -125,11 +126,13 @@ enum RunFileError: Error, Equatable, CustomStringConvertible {
 
     var description: String {
         switch self {
-        case .unknownArgument(let argument): "unknown argument \(argument); pass settings in \(RunFile.argument)"
+        case .unknownArgument(let argument):
+            "unknown argument \(argument); pass settings in \(RunFile.argument)"
         case .missingDocument: "\(RunFile.argument) needs a JSON document"
         case .repeatedArgument: "\(RunFile.argument) given more than once"
         case .notJSON: "\(RunFile.argument): not valid JSON"
-        case .invalid(let keyPath, let problem): "\(keyPath.isEmpty ? RunFile.argument : keyPath): \(problem)"
+        case .invalid(let keyPath, let problem):
+            "\(keyPath.isEmpty ? RunFile.argument : keyPath): \(problem)"
         }
     }
 
@@ -149,7 +152,9 @@ extension RunFile {
             guard argument.hasPrefix("--") else { continue }
             guard argument == Self.argument else { throw RunFileError.unknownArgument(argument) }
             guard document == nil else { throw RunFileError.repeatedArgument }
-            guard let value = rest.popFirst(), !value.hasPrefix("--") else { throw RunFileError.missingDocument }
+            guard let value = rest.popFirst(), !value.hasPrefix("--") else {
+                throw RunFileError.missingDocument
+            }
             document = value
         }
         guard let document else {
@@ -172,7 +177,8 @@ extension RunFile {
     var compactJSON: String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        // Decoded values are finite, so encoding cannot fail.
+        // Decoded values are finite, so encoding cannot fail, and JSONEncoder writes UTF-8.
+        // swiftlint:disable:next force_try optional_data_string_conversion
         return String(decoding: try! encoder.encode(self), as: UTF8.self)
     }
 }
@@ -217,7 +223,8 @@ extension RunFile.World: Codable {
         sourceFrame = try container.string(.sourceFrame)
         if let sourceFrame {
             let letters = sourceFrame.lowercased()
-            try container.check(letters.count == Self.axes.count && Self.axes.allSatisfy { axis in letters.filter(axis.contains).count == 1 },
+            let oneOfEach = Self.axes.allSatisfy { letters.filter($0.contains).count == 1 }
+            try container.check(letters.count == Self.axes.count && oneOfEach,
                                 .sourceFrame, .axisLetters)
         }
         collider = try container.string(.collider)
@@ -227,14 +234,16 @@ extension RunFile.World: Codable {
 
 extension RunFile.Renderer: Codable {
     private enum CodingKeys: String, CodingKey {
-        case quality, budget, subpixel, lodErrorPixels = "lod_error_pixels", lodSplatLimit = "lod_splat_limit"
+        case quality, budget, subpixel
+        case lodErrorPixels = "lod_error_pixels", lodSplatLimit = "lod_splat_limit"
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
         if let name = try container.string(.quality) {
             quality = QualityTier(rawValue: name)
-            try container.check(quality != nil, .quality, .oneOf(QualityTier.allCases.map(\.rawValue)))
+            try container.check(quality != nil, .quality,
+                                .oneOf(QualityTier.allCases.map(\.rawValue)))
         }
         budget = try container.integer(.budget)
         if let budget {
@@ -244,7 +253,9 @@ extension RunFile.Renderer: Codable {
         subpixel = try container.float(.subpixel)
         if let subpixel { try container.check(subpixel >= 0, .subpixel, .atLeast(0)) }
         lodErrorPixels = try container.float(.lodErrorPixels)
-        if let lodErrorPixels { try container.check(lodErrorPixels > 0, .lodErrorPixels, .greaterThan(0)) }
+        if let lodErrorPixels {
+            try container.check(lodErrorPixels > 0, .lodErrorPixels, .greaterThan(0))
+        }
         if let limit = try container.integer(.lodSplatLimit) {
             try container.check(limit >= 0, .lodSplatLimit, .atLeast(0))
             try container.check(limit <= Int32.max, .lodSplatLimit, .atMost(Double(Int32.max)))
@@ -265,7 +276,8 @@ extension RunFile.Pose: Codable {
             values = []
         }
         guard values.count == Self.count, values.allSatisfy(\.isFinite) else {
-            throw RunFileError.invalid(keyPath: RunFileError.keyPath(decoder.codingPath), problem: .expected(.numbers(Self.count)))
+            throw RunFileError.invalid(keyPath: RunFileError.keyPath(decoder.codingPath),
+                                       problem: .expected(.numbers(Self.count)))
         }
         self.init(x: values[0], y: values[1], z: values[2], yaw: values[3], pitch: values[4])
     }
@@ -301,7 +313,9 @@ extension RunFile.Orbit: Codable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.strictContainer(keyedBy: CodingKeys.self)
-        let anchor = try container.required(.anchor) { try container.numbers($0, count: Self.anchorCount) }
+        let anchor = try container.required(.anchor) {
+            try container.numbers($0, count: Self.anchorCount)
+        }
         self.anchor = SIMD3(anchor[0], anchor[1], anchor[2])
         degrees = try container.required(.degrees, container.float)
         try container.check(degrees != 0, .degrees, .nonZero)
@@ -318,16 +332,20 @@ private struct AnyKey: CodingKey {
 
 private extension Decoder {
     /// A keyed container that rejects any key `Key` does not name.
-    func strictContainer<Key: CodingKey>(keyedBy type: Key.Type) throws -> KeyedDecodingContainer<Key> {
+    func strictContainer<Key: CodingKey>(
+        keyedBy type: Key.Type
+    ) throws -> KeyedDecodingContainer<Key> {
         let all: KeyedDecodingContainer<AnyKey>
         do {
             all = try container(keyedBy: AnyKey.self)
         } catch is DecodingError {
-            throw RunFileError.invalid(keyPath: RunFileError.keyPath(codingPath), problem: .expected(.object))
+            throw RunFileError.invalid(keyPath: RunFileError.keyPath(codingPath),
+                                       problem: .expected(.object))
         }
-        if let unknown = all.allKeys.map(\.stringValue).sorted().first(where: { Key(stringValue: $0) == nil }) {
-            throw RunFileError.invalid(keyPath: RunFileError.keyPath(codingPath + [AnyKey(stringValue: unknown)]),
-                                       problem: .unknownKey)
+        let unknown = all.allKeys.map(\.stringValue).sorted().first { Key(stringValue: $0) == nil }
+        if let unknown {
+            let path = codingPath + [AnyKey(stringValue: unknown)]
+            throw RunFileError.invalid(keyPath: RunFileError.keyPath(path), problem: .unknownKey)
         }
         return try container(keyedBy: type)
     }
@@ -349,7 +367,9 @@ private extension KeyedDecodingContainer {
         return value
     }
 
-    func read<Value: Decodable>(_ type: Value.Type, _ key: Key, as kind: RunFileError.Kind) throws -> Value? {
+    func read<Value: Decodable>(
+        _ type: Value.Type, _ key: Key, as kind: RunFileError.Kind
+    ) throws -> Value? {
         guard contains(key) else { return nil }
         do {
             return try decode(type, forKey: key)
@@ -385,7 +405,8 @@ private extension KeyedDecodingContainer {
 
     func numbers(_ key: Key, count: Int) throws -> [Float]? {
         guard let values = try read([Float].self, key, as: .numbers(count)) else { return nil }
-        try check(values.count == count && values.allSatisfy(\.isFinite), key, .expected(.numbers(count)))
+        try check(values.count == count && values.allSatisfy(\.isFinite),
+                  key, .expected(.numbers(count)))
         return values
     }
 

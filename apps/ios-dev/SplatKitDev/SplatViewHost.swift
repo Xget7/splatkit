@@ -6,7 +6,7 @@ import os
 /// The one SplatMetalView of the app, shared with SwiftUI through an observable owner so
 /// the HUD can read stats and push settings without recreating the view.
 final class SplatSession: ObservableObject {
-    /// Spherical harmonics degree the app decodes from every world, whatever the quality level draws.
+    /// Spherical harmonics degree decoded from every world, whatever the quality level draws.
     private static let maxShDegree = 1
     private let pollInterval = 0.5
     /// 30 seconds of history at the polling rate.
@@ -64,7 +64,9 @@ final class SplatSession: ObservableObject {
     }
 
     deinit {
-        if let memoryWarningObserver { NotificationCenter.default.removeObserver(memoryWarningObserver) }
+        if let memoryWarningObserver {
+            NotificationCenter.default.removeObserver(memoryWarningObserver)
+        }
     }
 
     /// A run section makes a scripted run: no HUD, touch, gyroscope or automatic shot.
@@ -102,12 +104,15 @@ final class SplatSession: ObservableObject {
         view.renderPolicy = policy
         // BOOL fields of the C structs import as ObjCBool.
         let applied = view.renderPolicy, caps = view.deviceCapabilities
-        NSLog("SplatPolicy: %@", "sortDepth=\(applied.sortDepth) subpixelThreshold=\(applied.subpixelThreshold) "
+        NSLog("SplatPolicy: %@",
+              "sortDepth=\(applied.sortDepth) subpixelThreshold=\(applied.subpixelThreshold) "
               + "hiZ=\(applied.enableHiZOcclusion.boolValue) "
-              + "supports sortDepth=\(caps.policy.sortDepth.boolValue) subpixelThreshold=\(caps.policy.subpixelThreshold.boolValue) "
+              + "supports sortDepth=\(caps.policy.sortDepth.boolValue) "
+              + "subpixelThreshold=\(caps.policy.subpixelThreshold.boolValue) "
               + "in [\(caps.policy.minSubpixelThreshold), \(caps.policy.maxSubpixelThreshold)] "
               + "maxLod=\(caps.maxLodCapacitySplats) "
-              + "residency=[\(caps.minResidencyCapacitySplats), \(caps.maxResidencyCapacitySplats)]")
+              + "residency=[\(caps.minResidencyCapacitySplats), "
+              + "\(caps.maxResidencyCapacitySplats)]")
     }
 
     /// Starts what the run section times from the first world frame: the orbit and the capture.
@@ -117,7 +122,8 @@ final class SplatSession: ObservableObject {
             view.setAnchor(orbit.anchor)
             let speed = abs(orbit.degrees) / Float(run.seconds)
             let accepted = view.animateOrbit(degrees: orbit.degrees, degreesPerSecond: speed)
-            NSLog("SplatSDKOrbit: accepted=%d degrees=%.2f speed=%.2f", accepted ? 1 : 0, orbit.degrees, speed)
+            NSLog("SplatSDKOrbit: accepted=%d degrees=%.2f speed=%.2f",
+                  accepted ? 1 : 0, orbit.degrees, speed)
             if accepted {
                 sdkOrbitStartedAt = ProcessInfo.processInfo.systemUptime
             } else {
@@ -125,7 +131,9 @@ final class SplatSession: ObservableObject {
             }
         }
         if let delay = run.captureAt {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.capture() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.capture()
+            }
         }
     }
 
@@ -157,13 +165,16 @@ final class SplatSession: ObservableObject {
 
     func startPolling() {
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: pollInterval, repeats: true) { [weak self] _ in
+        timer = Timer.scheduledTimer(
+            withTimeInterval: pollInterval, repeats: true
+        ) { [weak self] _ in
             guard let self else { return }
             self.stats = self.view.readStats()
             self.sampleSDKOrbit()
             if self.scenePrepared && !self.isIdle {
                 self.fpsHistory.append(self.stats.fps)
-                if self.fpsHistory.count > self.fpsHistoryLength { self.fpsHistory.removeFirst(self.fpsHistory.count - self.fpsHistoryLength) }
+                let excess = self.fpsHistory.count - self.fpsHistoryLength
+                if excess > 0 { self.fpsHistory.removeFirst(excess) }
             }
             self.motion = self.view.isMotionEnabled
             if self.monitorResources { self.sampleResources() }
@@ -199,7 +210,8 @@ final class SplatSession: ObservableObject {
     /// or guarantee protection against a memory spike between samples.
     private func sampleResources() {
         var info = task_vm_info_data_t()
-        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        var count = mach_msg_type_number_t(
+            MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
         let result = withUnsafeMutablePointer(to: &info) { pointer in
             pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
                 task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
@@ -212,12 +224,18 @@ final class SplatSession: ObservableObject {
         let thermal = ProcessInfo.processInfo.thermalState
         let now = ProcessInfo.processInfo.systemUptime
         let elapsed = firstLoadedTime.map { now - $0 } ?? -1
-        NSLog("SplatResources: elapsed=%.3f footprint=%llu peak=%llu available=%llu metal=%llu thermal=%ld loaded=%ld drawn=%ld paused=%d",
-              elapsed, footprint, peakFootprint, UInt64(available), UInt64(resourceDevice?.currentAllocatedSize ?? 0),
-              thermal.rawValue, stats.loadedSplatCount, stats.drawnSplatCount, stoppedReason == nil ? 0 : 1)
-        if footprint >= memoryLimitBytes { stopRun(.footprintLimit) }
-        else if available < minAvailableBytes { stopRun(.availableMemoryBelow(bytes: minAvailableBytes)) }
-        else if thermal == .serious || thermal == .critical { stopRun(.thermal(thermal)) }
+        NSLog("SplatResources: elapsed=%.3f footprint=%llu peak=%llu available=%llu metal=%llu "
+              + "thermal=%ld loaded=%ld drawn=%ld paused=%d",
+              elapsed, footprint, peakFootprint, UInt64(available),
+              UInt64(resourceDevice?.currentAllocatedSize ?? 0), thermal.rawValue,
+              stats.loadedSplatCount, stats.drawnSplatCount, stoppedReason == nil ? 0 : 1)
+        if footprint >= memoryLimitBytes {
+            stopRun(.footprintLimit)
+        } else if available < minAvailableBytes {
+            stopRun(.availableMemoryBelow(bytes: minAvailableBytes))
+        } else if thermal == .serious || thermal == .critical {
+            stopRun(.thermal(thermal))
+        }
     }
 
     private func stopRun(_ reason: StopReason) {
@@ -241,9 +259,10 @@ final class SplatSession: ObservableObject {
 
     var pipelineText: String {
         let policy = view.renderPolicy
-        let sh = min(view.shDegree, view.maxShDegree, stats.loadedShDegree)
-        let limit = policy.lodSplatLimit == 0 ? "all" : String(format: "%.1fM", Double(policy.lodSplatLimit) / 1_000_000)
-        return "SH\(sh) \(policy.sortDepth)b \(limit)"
+        let shDegree = min(view.shDegree, view.maxShDegree, stats.loadedShDegree)
+        let limit = policy.lodSplatLimit == 0
+            ? "all" : String(format: "%.1fM", Double(policy.lodSplatLimit) / 1_000_000)
+        return "SH\(shDegree) \(policy.sortDepth)b \(limit)"
     }
 
     var thermalText: String {
@@ -264,7 +283,8 @@ final class SplatSession: ObservableObject {
             guard let session, session.stoppedReason == nil else { return }
             session.scenePrepared = false
             session.status = "\(splatCount) uploaded, preparing frame"
-            NSLog("SplatPreparation: uploaded elapsed=%.3f", ProcessInfo.processInfo.systemUptime - session.preparationStarted)
+            NSLog("SplatPreparation: uploaded elapsed=%.3f",
+                  ProcessInfo.processInfo.systemUptime - session.preparationStarted)
         }
 
         func splatView(_ view: SplatMetalView, worldFrameReady splatCount: Int) {
@@ -273,7 +293,8 @@ final class SplatSession: ObservableObject {
             session.status = "\(splatCount) splats"
             let firstWorldFrame = session.firstLoadedTime == nil
             if firstWorldFrame { session.firstLoadedTime = ProcessInfo.processInfo.systemUptime }
-            NSLog("SplatPreparation: first-frame-ready elapsed=%.3f", ProcessInfo.processInfo.systemUptime - session.preparationStarted)
+            NSLog("SplatPreparation: first-frame-ready elapsed=%.3f",
+                  ProcessInfo.processInfo.systemUptime - session.preparationStarted)
             if session.resumed {
                 session.orbit?.begin()
                 NSLog("SplatPreparation: interaction-ready orbit=%d", session.orbit == nil ? 0 : 1)
