@@ -31,6 +31,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+
+    // Fails the build on any warning; lint.xml at the repo root lists the checks left out.
+    lint {
+        warningsAsErrors = true
+        lintConfig = rootProject.file("../../lint.xml")
+    }
 }
 
 dependencies {

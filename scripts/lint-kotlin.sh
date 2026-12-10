@@ -14,7 +14,7 @@
 set -euo pipefail
 
 checkout="$(cd "$(dirname "$0")/.." && pwd)"
-# shellcheck source=lint-tools.sh
+# shellcheck source=scripts/lint-tools.sh
 source "$checkout/scripts/lint-tools.sh"
 
 root="$checkout"
@@ -36,6 +36,10 @@ if (( ${#files[@]} == 0 )); then
   while IFS= read -r file; do files+=("$file"); done < <(git -C "$checkout" ls-files '*.kt' '*.kts')
 fi
 
+if ! command -v java >/dev/null; then
+  echo "Kotlin lint needs Java 17: install a JDK (brew install --cask temurin@17)" >&2
+  exit 2
+fi
 ktlint="$(lint_tool ktlint)" || exit 2
 detekt="$(lint_tool detekt)" || exit 2
 failed=0
@@ -58,8 +62,26 @@ fi
 
 if (( android_lint )); then
   echo "Android Lint"
-  (cd "$checkout/apps/android-dev" && ./gradlew -q :splatkit:lintRelease :app:lintRelease) \
-    || failed=1
+  if [[ -z "${ANDROID_HOME:-}" && ! -f "$checkout/apps/android-dev/local.properties" ]]; then
+    for sdk in "$HOME/Library/Android/sdk" "$HOME/Android/Sdk"; do
+      [[ -d "$sdk" ]] && export ANDROID_HOME="$sdk" && break
+    done
+  fi
+  if [[ -z "${ANDROID_HOME:-}" && ! -f "$checkout/apps/android-dev/local.properties" ]]; then
+    echo "Android Lint needs the Android SDK: set ANDROID_HOME" >&2
+    exit 2
+  fi
+  started="$lint_tools_dir/android-lint.started"
+  mkdir -p "$lint_tools_dir" && : >"$started"
+  if ! (cd "$checkout/apps/android-dev" &&
+    ./gradlew -q --continue :splatkit:lintRelease :app:lintRelease); then
+    failed=1
+    # Gradle's failure message shows only the first finding of each module.
+    for module in packages/splatkit-android apps/android-dev/app; do
+      report="$checkout/$module/build/reports/lint-results-release.txt"
+      [[ "$report" -nt "$started" ]] && cat "$report"
+    done
+  fi
 fi
 
 if (( failed )); then
