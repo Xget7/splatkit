@@ -54,9 +54,16 @@ jobs:
         with:
           packages: "platforms;android-36 build-tools;36.0.0 cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v6
-      - name: Build the library and the dev app
+      - name: Build, test and lint the library and the dev app
         working-directory: apps/android-dev
-        run: ./gradlew :splatkit:assembleRelease :app:assembleRelease :splatkit:testDebugUnitTest --no-daemon
+        run: >
+          ./gradlew --continue
+          :splatkit:assembleRelease :app:assembleRelease :splatkit:testDebugUnitTest
+          :splatkit:lintRelease :app:lintRelease --no-daemon
+      # Gradle's failure names only the first lint finding of each module.
+      - name: Print the lint reports
+        if: failure()
+        run: cat packages/splatkit-android/build/reports/lint-results-release.txt apps/android-dev/app/build/reports/lint-results-release.txt || true
       - name: Check 16 KB artifact alignment
         run: |
           python3 scripts/check_android_alignment.py \

@@ -86,6 +86,17 @@ class ExportedWorkflowTest(unittest.TestCase):
                         self.assertTrue((directory / name).is_file(), f"{platform} export misses {name}")
 
 
+    def test_exported_workflows_find_the_scripts_they_run(self):
+        for platform in ("ios", "android"):
+            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as scratch:
+                directory = export_tree(platform, scratch)
+                for workflow in sorted((directory / ".github/workflows").glob("*.yml")):
+                    text = workflow.read_text()
+                    for name in sorted(set(re.findall(r"(?<![\w./-])scripts/[\w./-]+\.(?:sh|py)\b", text))):
+                        self.assertTrue((directory / name).is_file(),
+                                        f"{platform} {workflow.name} runs {name}, which is not exported")
+
+
 @unittest.skipUnless((export.ROOT / ".github/workflows/mirror.yml").is_file(),
                      "mirror workflow belongs to the upstream repository")
 class MirrorCopyTest(unittest.TestCase):
