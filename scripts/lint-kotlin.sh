@@ -7,13 +7,14 @@
 #   scripts/lint-kotlin.sh --fix              rewrite what ktlint can fix, then check
 #   scripts/lint-kotlin.sh --no-android-lint  ktlint and detekt only: no Gradle, seconds
 #   scripts/lint-kotlin.sh [--root DIR] [--fix] -- FILE...
-#                                             ktlint and detekt on these files only, read
-#                                             with the configs under DIR (default: the checkout)
+#                                             ktlint and detekt on the Kotlin of these files,
+#                                             read with the configs under DIR (default: the
+#                                             checkout)
 #
 # Needs Java 17, the Android SDK for Android Lint, and the network on the first run.
 set -euo pipefail
 
-checkout="$(cd "$(dirname "$0")/.." && pwd)"
+checkout="$(cd "$(dirname "$0")/.." && pwd -P)"
 # shellcheck source=scripts/lint-tools.sh
 source "$checkout/scripts/lint-tools.sh"
 
@@ -21,20 +22,30 @@ root="$checkout"
 fix=0
 android_lint=1
 files=()
+listed=0
 while (( $# )); do
   case "$1" in
     --fix) fix=1 ;;
     --no-android-lint) android_lint=0 ;;
-    --root) root="$(cd "$2" && pwd)"; shift ;;
-    --) shift; files=("$@"); android_lint=0; break ;;
+    --root) root="$(cd "$2" && pwd -P)"; shift ;;
+    --)
+      shift
+      for file in "$@"; do
+        case "$file" in *.kt | *.kts) files+=("$file") ;; esac
+      done
+      listed=1
+      android_lint=0
+      break ;;
     *) echo "usage: $0 [--fix] [--no-android-lint] [--root DIR] [-- FILE...]" >&2; exit 2 ;;
   esac
   shift
 done
 cd "$root"
-if (( ${#files[@]} == 0 )); then
+if (( ! listed )); then
   while IFS= read -r file; do files+=("$file"); done < <(git -C "$checkout" ls-files '*.kt' '*.kts')
 fi
+# Given files without Kotlin leave nothing to check, and no tool to fetch.
+(( listed && ${#files[@]} == 0 )) && exit 0
 
 if ! command -v java >/dev/null; then
   echo "Kotlin lint needs Java 17: install a JDK (brew install --cask temurin@17)" >&2
@@ -56,8 +67,9 @@ for file in "${files[@]}"; do [[ "$file" == *.kt ]] && sources+=("$file"); done
 if (( ${#sources[@]} )); then
   echo "detekt"
   input="$(IFS=,; echo "${sources[*]}")"
-  java -jar "$detekt" --input "$input" --config "$root/detekt.yml" --build-upon-default-config \
-    || failed=1
+  # detekt prints resolved absolute paths; these read from the root.
+  java -jar "$detekt" --input "$input" --config "$root/detekt.yml" --build-upon-default-config |
+    sed "s|^$root/||" || failed=1
 fi
 
 if (( android_lint )); then

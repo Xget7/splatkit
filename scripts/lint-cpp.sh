@@ -21,16 +21,57 @@ format_root="$root"
 fix=0
 format_only=0
 files=()
+listed=0
 while (( $# )); do
   case "$1" in
     --fix) fix=1 ;;
     --format-only) format_only=1 ;;
     --root) format_root="$(cd "$2" && pwd)"; shift ;;
-    --) shift; files=("$@"); format_only=1; break ;;
+    --) shift; files=("$@"); listed=1; format_only=1; break ;;
     *) echo "usage: $0 [--fix] [--format-only] [--root DIR] [-- FILE...]" >&2; exit 2 ;;
   esac
   shift
 done
+
+# What clang-format owns, relative to the checkout. The iOS and React Native iOS sources
+# are Objective-C++: clang-format handles them, the NDK's clang-tidy cannot parse them
+# against an Apple SDK, so they are formatted here and built, with warnings as errors, by
+# scripts/build-ios.sh and the React Native example.
+format_dirs=(
+  packages/splat-core/{include,src,tests,tools}
+  packages/splatkit-engine/{include,src,tests}
+  packages/splatkit-android/src/main/cpp packages/splatkit-android/tests
+  packages/splatkit-ios/Sources/SplatKitCore packages/splatkit-ios/tests
+  packages/react-native-splatkit/ios
+)
+
+# Every owned file in the checkout, or those of FILE... that it owns.
+format_files() {
+  local dir file dirs=()
+  if (( listed )); then
+    for file in ${files[@]+"${files[@]}"}; do
+      case "$file" in *.cpp | *.h | *.mm) ;; *) continue ;; esac
+      for dir in "${format_dirs[@]}"; do
+        if [[ "$file" == "$dir/"* ]]; then echo "$file"; break; fi
+      done
+    done
+    return
+  fi
+  # The Android export ships without the React Native package.
+  for dir in "${format_dirs[@]}"; do [[ -d "$root/$dir" ]] && dirs+=("$dir"); done
+  (cd "$root" && find "${dirs[@]}" -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.mm' \)) |
+    sort
+}
+
+formatted=()
+while IFS= read -r file; do formatted+=("$file"); done < <(format_files)
+# Given files that hold no owned one leave nothing to check, and no NDK to find.
+(( listed && ${#formatted[@]} == 0 )) && exit 0
+
+format() {  # clang-format arguments
+  (( ${#formatted[@]} )) || return 0
+  (cd "$format_root" && "$clang_format" "$@" "${formatted[@]}")
+}
 
 ndk_version="27.1.12297006"
 find_ndk() {
@@ -56,43 +97,6 @@ engine="$root/packages/splatkit-engine"
 android="$root/packages/splatkit-android/src/main/cpp"
 android_tests="$root/packages/splatkit-android/tests"
 build="$root/build/lint"
-
-# What clang-format owns, relative to the checkout. The iOS and React Native iOS sources
-# are Objective-C++: clang-format handles them, the NDK's clang-tidy cannot parse them
-# against an Apple SDK, so they are formatted here and built, with warnings as errors, by
-# scripts/build-ios.sh and the React Native example.
-format_dirs=(
-  packages/splat-core/{include,src,tests,tools}
-  packages/splatkit-engine/{include,src,tests}
-  packages/splatkit-android/src/main/cpp packages/splatkit-android/tests
-  packages/splatkit-ios/Sources/SplatKitCore packages/splatkit-ios/tests
-  packages/react-native-splatkit/ios
-)
-
-# Every owned file in the checkout, or those of FILE... that it owns.
-format_files() {
-  local dir file dirs=()
-  if (( ${#files[@]} )); then
-    for file in "${files[@]}"; do
-      case "$file" in *.cpp | *.h | *.mm) ;; *) continue ;; esac
-      for dir in "${format_dirs[@]}"; do
-        if [[ "$file" == "$dir/"* ]]; then echo "$file"; break; fi
-      done
-    done
-    return
-  fi
-  # The Android export ships without the React Native package.
-  for dir in "${format_dirs[@]}"; do [[ -d "$root/$dir" ]] && dirs+=("$dir"); done
-  (cd "$root" && find "${dirs[@]}" -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.mm' \)) |
-    sort
-}
-
-format() {  # clang-format arguments
-  local formatted=() file
-  while IFS= read -r file; do formatted+=("$file"); done < <(format_files)
-  (( ${#formatted[@]} )) || return 0
-  (cd "$format_root" && "$clang_format" "$@" "${formatted[@]}")
-}
 
 echo "clang-format"
 if (( fix )); then
