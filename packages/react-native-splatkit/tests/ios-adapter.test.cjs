@@ -73,7 +73,7 @@ test('iOS adapter applies the versioned policy prop and reports it by revision',
   // Only the fields the backend reports as supported leave the fallback.
   assert.match(
     mm,
-    /policy = device->fallback;[\s\S]*if \(support\.subpixelThreshold\) policy\.subpixelThreshold/,
+    /policy = device->fallback;[\s\S]*if \(support\.subpixelThreshold\)\s+policy\.subpixelThreshold/,
   );
   assert.match(mm, /onPolicyEvent/);
   assert.match(mm, /onCapabilities/);
@@ -171,7 +171,7 @@ test('camera commits after world preparation, reports effective state, and clear
   assert.match(mm, /cameraEvent = nil/);
   assert.match(native, /revision == _lastCameraRevision/);
   assert.match(native, /SKSplatEventWorldReady\) \{[\s\S]*applyStoredCamera/);
-  assert.match(native, /if \(NSThread.isMainThread\) deliver\(\)/);
+  assert.match(native, /if \(NSThread.isMainThread\)\s+deliver\(\)/);
   assert.match(native, /if \(accepted\) \{\s*_acceptedCamera = request/);
   assert.match(native, /const SKCameraState effective = _engine.cameraState/);
   assert.match(native, /recycle \{[\s\S]*_acceptedCameraRevision = 0/);
