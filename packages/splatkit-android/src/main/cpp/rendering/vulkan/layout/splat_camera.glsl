@@ -11,9 +11,9 @@ layout(set = 0, binding = 0, std140) uniform Camera {
   uint quarterTurns;  // clockwise, 0 to 3: the display's rotation the image is drawn with
   vec4 cameraPosition;  // world space, for the view direction the SH is evaluated along
   float minPixelRadius;  // pixels: smallest source sigma times quad radius that is drawn
-  float nearPlane;  // positive, finite depth range validated on the CPU
-  float farPlane;
-  float revealPad;
+  float nearPlane;  // positive and finite, validated on the CPU; proj holds the far plane
+  float pad0;
+  float pad1;
   vec4 reveal; // level, band, tint amount, brightness boost
   vec4 revealTint;
 } cam;

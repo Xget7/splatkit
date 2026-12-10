@@ -23,8 +23,7 @@ struct alignas(16) CameraUniform {
   // Pixels: a splat whose source sigma times its quad radius is smaller is not drawn.
   float minPixelRadius;
   float nearPlane;
-  float farPlane;
-  float pad;
+  float pad[2];
   RevealUniform reveal;
 };
 static_assert(sizeof(CameraUniform) == 224);
@@ -37,7 +36,6 @@ static_assert(offsetof(CameraUniform, quarterTurns) == 156);
 static_assert(offsetof(CameraUniform, cameraPosition) == 160);
 static_assert(offsetof(CameraUniform, minPixelRadius) == 176);
 static_assert(offsetof(CameraUniform, nearPlane) == 180);
-static_assert(offsetof(CameraUniform, farPlane) == 184);
 
 // Peak opacity at which a splat's quad ends; below it the splat has no quad. constant_id
 // kQuadMinAlphaConstant of visibility.comp and splat.vert (splat_footprint.glsl), and the
