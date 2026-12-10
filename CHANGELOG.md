@@ -4,6 +4,22 @@ Notable changes to the SplatKit Android SDK, the shared C++ engine and this repo
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); alphas may break APIs.
 iOS changes are in the [iOS changelog](packages/splatkit-ios/distribution/CHANGELOG.md) and React Native changes in the [React Native changelog](packages/react-native-splatkit/CHANGELOG.md).
 
+## [0.1.0-beta.5] - 2026-12-10
+
+### Changed
+
+- A single-file world loaded with a level of detail budget of 0, the `SplatSurfaceView.splatBudget` default, builds a hierarchy sized to its splat count, capped at 4M splats, where the renderer selects level of detail on the GPU; it drew every splat flat before.
+  On Vulkan the full hierarchy must fit GPU memory.
+  `.lodsplat` files, tilesets and explicit budgets load as before.
+- The default lens has no far plane, where it culled past 200 m, so a scan's sky dome and far terrain draw at any distance; a host `depthRange` still culls past its far plane.
+  A world deeper than 65,536 times the near plane needs `RenderPolicy.sortDepth` set to `SortDepth.BITS_32`.
+- ktlint, detekt, Android Lint and SwiftLint join clang-format, clang-tidy, ESLint and Prettier: after `scripts/install-hooks.sh`, the pre-commit hook checks staged files and the pre-push hook runs the full suite of each language the push changes.
+
+### Fixed
+
+- `Mat4::perspective` with an infinite far plane returns its limit, depth `1 - near / -z`, instead of filling the depth row with NaN.
+- `release.yml` releases when a push that lands several commits moves the Maven coordinate.
+
 ## [0.1.0-beta.4] - 2026-12-09
 
 ### Added
@@ -202,6 +218,7 @@ iOS changes are in the [iOS changelog](packages/splatkit-ios/distribution/CHANGE
 
 - First Maven Central publication of the Vulkan SDK.
 
+[0.1.0-beta.5]: https://github.com/Xget7/splatkit/releases/tag/v0.1.0-beta.5
 [0.1.0-beta.4]: https://github.com/Xget7/splatkit/releases/tag/v0.1.0-beta.4
 [0.1.0-beta.3]: https://github.com/Xget7/splatkit/releases/tag/v0.1.0-beta.3
 [0.1.0-beta.2]: https://github.com/Xget7/splatkit/releases/tag/v0.1.0-beta.2
