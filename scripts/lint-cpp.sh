@@ -8,20 +8,28 @@
 #   scripts/lint-cpp.sh --fix    rewrite the formatting and apply clang-tidy's fixes
 #   scripts/lint-cpp.sh --format-only [--fix]
 #                                only the clang-format step: no CMake, no network, seconds
+#   scripts/lint-cpp.sh [--root DIR] [--fix] -- FILE...
+#                                clang-format on those of these files it owns, read with the
+#                                .clang-format under DIR (default: the checkout)
 #
 # Needs the NDK in ANDROID_NDK_HOME, or under ANDROID_HOME/ndk, or in the default SDK
 # location; CMake, and the network on the first run (FetchContent).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+format_root="$root"
 fix=0
 format_only=0
-for arg in "$@"; do
-  case "$arg" in
+files=()
+while (( $# )); do
+  case "$1" in
     --fix) fix=1 ;;
     --format-only) format_only=1 ;;
-    *) echo "usage: $0 [--fix] [--format-only]" >&2; exit 2 ;;
+    --root) format_root="$(cd "$2" && pwd)"; shift ;;
+    --) shift; files=("$@"); format_only=1; break ;;
+    *) echo "usage: $0 [--fix] [--format-only] [--root DIR] [-- FILE...]" >&2; exit 2 ;;
   esac
+  shift
 done
 
 ndk_version="27.1.12297006"
@@ -47,25 +55,51 @@ core="$root/packages/splat-core"
 engine="$root/packages/splatkit-engine"
 android="$root/packages/splatkit-android/src/main/cpp"
 android_tests="$root/packages/splatkit-android/tests"
-ios="$root/packages/splatkit-ios/Sources/SplatKitCore"
-ios_tests="$root/packages/splatkit-ios/tests"
 build="$root/build/lint"
 
-# The iOS sources are Objective-C++: clang-format handles them, the NDK's clang-tidy
-# cannot parse them against an Apple SDK, so they are formatted here and built, with
-# warnings as errors, by scripts/build-ios.sh.
-sources() {
-  find "$core/include" "$core/src" "$core/tests" "$core/tools" \
-    "$engine/include" "$engine/src" "$engine/tests" "$android" "$android_tests" \
-    "$ios" "$ios_tests" \
-    -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.mm' \) | sort
+# What clang-format owns, relative to the checkout. The iOS and React Native iOS sources
+# are Objective-C++: clang-format handles them, the NDK's clang-tidy cannot parse them
+# against an Apple SDK, so they are formatted here and built, with warnings as errors, by
+# scripts/build-ios.sh and the React Native example.
+format_dirs=(
+  packages/splat-core/{include,src,tests,tools}
+  packages/splatkit-engine/{include,src,tests}
+  packages/splatkit-android/src/main/cpp packages/splatkit-android/tests
+  packages/splatkit-ios/Sources/SplatKitCore packages/splatkit-ios/tests
+  packages/react-native-splatkit/ios
+)
+
+# Every owned file in the checkout, or those of FILE... that it owns.
+format_files() {
+  local dir file dirs=()
+  if (( ${#files[@]} )); then
+    for file in "${files[@]}"; do
+      case "$file" in *.cpp | *.h | *.mm) ;; *) continue ;; esac
+      for dir in "${format_dirs[@]}"; do
+        if [[ "$file" == "$dir/"* ]]; then echo "$file"; break; fi
+      done
+    done
+    return
+  fi
+  # The Android export ships without the React Native package.
+  for dir in "${format_dirs[@]}"; do [[ -d "$root/$dir" ]] && dirs+=("$dir"); done
+  (cd "$root" && find "${dirs[@]}" -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.mm' \)) |
+    sort
+}
+
+format() {  # clang-format arguments
+  local formatted=() file
+  while IFS= read -r file; do formatted+=("$file"); done < <(format_files)
+  (( ${#formatted[@]} )) || return 0
+  (cd "$format_root" && "$clang_format" "$@" "${formatted[@]}")
 }
 
 echo "clang-format"
 if (( fix )); then
-  sources | xargs "$clang_format" -i
-else
-  sources | xargs "$clang_format" --dry-run --Werror
+  format -i
+elif ! format --dry-run --Werror; then
+  echo "clang-format found problems; scripts/lint-cpp.sh --format-only --fix rewrites them"
+  exit 1
 fi
 if (( format_only )); then
   echo "clean"
@@ -123,7 +157,7 @@ tidy splat-core "$build/core" "$core/src" "$core/tests" "$core/tools"
 tidy splatkit-engine "$build/engine" "$engine/src" "$engine/tests"
 tidy splatkit-android "$build/android" "$android" "$android_tests"
 # clang-tidy's fixes do not keep the formatting.
-(( fix )) && sources | xargs "$clang_format" -i
+(( fix )) && format -i
 (( fix )) || find "$tidy_cache" -type f -mtime +"$tidy_cache_days" -delete
 if (( failed )); then
   echo "clang-tidy found problems; scripts/lint-cpp.sh --fix applies the ones it can"
