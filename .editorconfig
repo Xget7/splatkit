@@ -12,3 +12,6 @@ indent_size = 2
 
 [*.{kt,kts}]
 indent_size = 4
+# The Android Kotlin style guide, at the 100 columns .clang-format uses.
+ktlint_code_style = android_studio
+max_line_length = 100
