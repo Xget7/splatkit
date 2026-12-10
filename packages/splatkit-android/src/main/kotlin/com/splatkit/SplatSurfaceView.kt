@@ -287,11 +287,11 @@ class SplatSurfaceView @JvmOverloads constructor(context: Context, attrs: Attrib
         }
 
     /**
-     * LOD selection capacity for subsequently loaded worlds. Zero disables automatic
-     * hierarchy construction; a .lodsplat file already contains its hierarchy.
-     * Vulkan GPU selection supports at most 4M nodes. Coarse parents are approximate,
-     * and the full hierarchy must fit GPU memory. Non-LOD visibility above 4M survivors
-     * fails closed instead of truncating or issuing an unsafe draw.
+     * LOD selection capacity for subsequently loaded worlds. Zero builds a hierarchy sized
+     * to the world's splat count, capped at the renderer's 4M splat limit, and loads the
+     * world flat when the GPU cannot select LOD; a .lodsplat file already contains its
+     * hierarchy. Coarse parents are approximate, and the full hierarchy must fit GPU memory.
+     * Non-LOD visibility above 4M survivors fails closed.
      */
     var splatBudget: Int = 0
         set(value) {

@@ -368,7 +368,7 @@ def main():
     parser.add_argument("--world", help=f"world file, relative to {DEVICE_FILES_DIR} or absolute; "
                         "default the bundled kitchen_500k.spz")
     parser.add_argument("--budget", type=int,
-                        help="LOD budget: a world loads as a hierarchy drawing at most this many splats")
+                        help="LOD budget: the most splats the hierarchy draws; default the world's splat count")
     parser.add_argument("--lod-splat-limit", type=int,
                         help="most splats one frame of a hierarchy world selects, 0 for the budget")
     parser.add_argument("--subpixel", type=float, help="sub-pixel cutoff in pixels; the policy default otherwise")
