@@ -3,6 +3,15 @@
 Notable changes to the SplatKit React Native package.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions before 1.0 may break APIs.
 
+## [0.1.0-beta.5] - 2026-12-10
+
+The Android dependency and checksum-verified iOS artifact pin native SDK `0.1.0-beta.5`.
+
+- A performance policy with `lodBudgetSplats` 0, which no preset uses, gives a single-file world a level of detail hierarchy sized to its splat count, capped at 4M splats, where the native renderer selects level of detail on the GPU; it loaded flat before.
+  On Android the full hierarchy must fit GPU memory.
+- Without `nearPlane` and `farPlane` the native lens has no far plane, where it culled past 200 world units, so a scan's sky dome and far terrain draw at any distance.
+  A world deeper than 65,536 times the near plane needs a 32-bit `sortDepth`.
+
 ## [0.1.0-beta.4] - 2026-12-09
 
 The Android dependency and checksum-verified iOS artifact pin native SDK `0.1.0-beta.4`, whose shared engine accepts event sink replacement from any thread.
@@ -109,6 +118,7 @@ It replaces the previous `react-native-splatkit` binding, which bound Maven `0.1
 - A fresh React Native 0.87.1 app builds the package on both platforms and ran it on an iPhone 17 Pro; on Android only the SplatKit React Native dev app has run, on a Mi 9.
 - iOS has no gyroscope toggle, and colliders, camera poses and joysticks are not exposed.
 
+[0.1.0-beta.5]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-beta.5
 [0.1.0-beta.4]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-beta.4
 [0.1.0-beta.3]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-beta.3
 [0.1.0-beta.2]: https://github.com/Xget7/react-native-splatkit/releases/tag/v0.1.0-beta.2

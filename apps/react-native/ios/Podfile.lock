@@ -1845,7 +1845,7 @@ PODS:
     - Yoga
   - SocketRocket (0.7.1):
     - ReactNativeDependencies
-  - SplatKitReactNative (0.1.0-beta.4):
+  - SplatKitReactNative (0.1.0-beta.5):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2231,7 +2231,7 @@ SPEC CHECKSUMS:
   RNReanimated: 7dde9b7b1c4eea6dc8edade25db1942593feb0ba
   RNWorklets: 384550f43408c2938237f7799c9f5bd1bdefe187
   SocketRocket: d57b1af80c029e12a75cd9b218287c67381e4593
-  SplatKitReactNative: 926d88873d115a3b2ac3d1da90b42f70e7911de2
+  SplatKitReactNative: 28facba9c6e74af4671be61805a1632794657bee
   Yoga: 58b502c52b14ad3c4468805d461fc37d275c2a42
 
 PODFILE CHECKSUM: 9b0ece2bec34696702f6b30137c4b3da4e1af38a
