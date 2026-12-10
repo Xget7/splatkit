@@ -10,10 +10,14 @@ import org.junit.Test
 class PolicyPropTest {
     private fun prop(vararg overrides: Pair<String, Any>): JavaOnlyMap {
         val values = linkedMapOf<String, Any>(
-            "revision" to 3.0, "lodErrorPixels" to 1.25,
-            "alphaThreshold" to 1.0 / 255.0, "subpixelThreshold" to 1.0,
-            "enableFrustumCulling" to true, "enableHiZOcclusion" to false,
-            "enableEarlyTermination" to true, "sortDepth" to 16.0,
+            "revision" to 3.0,
+            "lodErrorPixels" to 1.25,
+            "alphaThreshold" to 1.0 / 255.0,
+            "subpixelThreshold" to 1.0,
+            "enableFrustumCulling" to true,
+            "enableHiZOcclusion" to false,
+            "enableEarlyTermination" to true,
+            "sortDepth" to 16.0
         )
         values.putAll(overrides)
         return JavaOnlyMap.of(*values.flatMap { listOf(it.key, it.value) }.toTypedArray())
@@ -30,14 +34,20 @@ class PolicyPropTest {
     }
 
     @Test fun unknownEnumWireValuesAreInvalidNotDefaulted() {
-        assertThrows(IllegalArgumentException::class.java) { parsePolicyProp(prop("sortDepth" to 24.0)) }
+        assertThrows(IllegalArgumentException::class.java) {
+            parsePolicyProp(prop("sortDepth" to 24.0))
+        }
     }
 
     @Test fun missingOrMistypedFieldsAreInvalid() {
         val missing = prop().apply { remove("sortDepth") }
         assertThrows(IllegalArgumentException::class.java) { parsePolicyProp(missing) }
-        assertThrows(IllegalArgumentException::class.java) { parsePolicyProp(prop("sortDepth" to 16.5)) }
-        assertThrows(IllegalArgumentException::class.java) { parsePolicyProp(prop("enableHiZOcclusion" to 1.0)) }
+        assertThrows(IllegalArgumentException::class.java) {
+            parsePolicyProp(prop("sortDepth" to 16.5))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            parsePolicyProp(prop("enableHiZOcclusion" to 1.0))
+        }
         // The revision survives a malformed body so the rejection can be reported under it.
         assertEquals(3, policyPropRevision(missing))
         assertEquals(0, policyPropRevision(prop("revision" to "three")))
@@ -50,13 +60,39 @@ class PolicyPropTest {
 
     @Test fun outcomesUseTheCodesSharedWithIos() {
         val policy = RenderPolicy()
-        assertEquals(PolicyOutcome("applied", "", ""), policyOutcome(RenderPolicyResolution(policy)))
-        assertEquals(PolicyOutcome("warning", "", "alphaThreshold fell back; enableHiZOcclusion fell back"),
-            policyOutcome(RenderPolicyResolution(policy, warnings = listOf("alphaThreshold fell back", "enableHiZOcclusion fell back"))))
-        assertEquals(PolicyOutcome("rejected", "INVALID_POLICY", "sortDepth must be 16 or 32"),
-            policyOutcome(RenderPolicyResolution(policy, accepted = false, error = "sortDepth must be 16 or 32")))
-        assertEquals(PolicyOutcome("rejected", "POLICY_PREPARATION_FAILED", "pipeline rebuild failed"),
-            policyOutcome(RenderPolicyResolution(policy, accepted = false, preparationFailed = true,
-                error = "pipeline rebuild failed")))
+        assertEquals(
+            PolicyOutcome("applied", "", ""),
+            policyOutcome(RenderPolicyResolution(policy))
+        )
+        assertEquals(
+            PolicyOutcome("warning", "", "alphaThreshold fell back; enableHiZOcclusion fell back"),
+            policyOutcome(
+                RenderPolicyResolution(
+                    policy,
+                    warnings = listOf("alphaThreshold fell back", "enableHiZOcclusion fell back")
+                )
+            )
+        )
+        assertEquals(
+            PolicyOutcome("rejected", "INVALID_POLICY", "sortDepth must be 16 or 32"),
+            policyOutcome(
+                RenderPolicyResolution(
+                    policy,
+                    accepted = false,
+                    error = "sortDepth must be 16 or 32"
+                )
+            )
+        )
+        assertEquals(
+            PolicyOutcome("rejected", "POLICY_PREPARATION_FAILED", "pipeline rebuild failed"),
+            policyOutcome(
+                RenderPolicyResolution(
+                    policy,
+                    accepted = false,
+                    preparationFailed = true,
+                    error = "pipeline rebuild failed"
+                )
+            )
+        )
     }
 }

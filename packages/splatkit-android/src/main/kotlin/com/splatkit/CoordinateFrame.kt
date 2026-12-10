@@ -12,7 +12,7 @@ private val AXIS_LETTERS = arrayOf("rl", "ud", "bf")
  */
 class CoordinateFrame private constructor(
     /** The three lower case letters [parse] reads. */
-    val letters: String,
+    val letters: String
 ) {
     override fun equals(other: Any?): Boolean = other is CoordinateFrame && other.letters == letters
     override fun hashCode(): Int = letters.hashCode()

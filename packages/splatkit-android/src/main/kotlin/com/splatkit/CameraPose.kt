@@ -10,5 +10,5 @@ data class CameraPose(
     val y: Float,
     val z: Float,
     val yaw: Float = 0f,
-    val pitch: Float = 0f,
+    val pitch: Float = 0f
 )

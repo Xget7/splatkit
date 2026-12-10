@@ -17,10 +17,8 @@ import kotlin.math.min
  * [com.splatkit.SplatSurfaceView] and feeds `setWalkVelocity(y * speed, x * speed)`. A host
  * with its own controls ignores this class entirely.
  */
-class JoystickView @JvmOverloads constructor(
-    context: Context,
-    attrs: AttributeSet? = null,
-) : View(context, attrs) {
+class JoystickView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
+    View(context, attrs) {
 
     /** Called on every change, and with (0, 0) when the finger lifts. */
     var onMove: ((x: Float, y: Float) -> Unit)? = null
@@ -66,6 +64,7 @@ class JoystickView @JvmOverloads constructor(
                 }
                 update(dx, dy)
             }
+
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 update(0f, 0f)
             }

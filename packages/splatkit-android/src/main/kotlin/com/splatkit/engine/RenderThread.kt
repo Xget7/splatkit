@@ -12,12 +12,12 @@ import com.splatkit.CameraResolution
 import com.splatkit.CameraState
 import com.splatkit.CharacterSettings
 import com.splatkit.CoordinateFrame
-import com.splatkit.LensSettings
-import com.splatkit.WorldPoint
 import com.splatkit.DeviceCapabilities
+import com.splatkit.LensSettings
 import com.splatkit.RenderPolicy
 import com.splatkit.RenderPolicyResolution
 import com.splatkit.SplatStats
+import com.splatkit.WorldPoint
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
@@ -39,12 +39,14 @@ internal class RenderThread(cacheDir: String) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val loader = Executors.newSingleThreadExecutor { Thread(it, "SplatKitLoader") }
     private lateinit var choreographer: Choreographer
+
     // Written on the render thread, read by the any-thread getters (stats, camera pose).
     @Volatile private var engine: SplatEngine? = null
     private var rendering = false
     private val pacing = FramePacing()
     private var worldReady = false
     private val pendingCamera = ArrayDeque<Pair<CameraRequest, ((CameraResolution) -> Unit)?>>()
+
     // Written by the host's thread. Each load reads it when asked for and applies it in its own
     // loader task, so a later change never reaches a load already queued.
     @Volatile private var sourceFrame: CoordinateFrame? = null
@@ -73,8 +75,11 @@ internal class RenderThread(cacheDir: String) {
             if (event == SplatEngine.Event.WORLD_READY) {
                 // Upload emits WORLD_READY inside render(). Apply before that render
                 // continues to its first camera sample and world frame.
-                if (Looper.myLooper() == thread.looper) markWorldReady()
-                else handler.post { markWorldReady() }
+                if (Looper.myLooper() == thread.looper) {
+                    markWorldReady()
+                } else {
+                    handler.post { markWorldReady() }
+                }
             }
             mainHandler.post { onEvent?.invoke(event, message, splatCount) }
         }
@@ -151,7 +156,9 @@ internal class RenderThread(cacheDir: String) {
     }
     fun loadTiledWorldFile(path: String) = decode { it.loadTiledWorldFile(path) }
     fun loadColliderFile(path: String) = decode { it.loadColliderFile(path) }
-    fun setSourceFrame(frame: CoordinateFrame?) { sourceFrame = frame }
+    fun setSourceFrame(frame: CoordinateFrame?) {
+        sourceFrame = frame
+    }
 
     // Camera and input.
 
@@ -173,13 +180,18 @@ internal class RenderThread(cacheDir: String) {
     fun focus(x: Float, y: Float): Boolean = booleanOnRenderThread { engine?.focus(x, y) ?: false }
 
     fun animateOrbit(degrees: Float, degreesPerSecond: Float, easeInOut: Boolean): Boolean =
-        booleanOnRenderThread { engine?.animateOrbit(degrees, degreesPerSecond, easeInOut) ?: false }
+        booleanOnRenderThread {
+            engine?.animateOrbit(degrees, degreesPerSecond, easeInOut) ?: false
+        }
 
     /** The pose as of the last frame, or null before the engine exists. Any thread. */
     fun cameraPose(): CameraPose? = engine?.cameraPose()
 
     /** A request before load waits for world framing, then applies before the next frame. */
-    fun applyCameraRequest(request: CameraRequest, completion: ((CameraResolution) -> Unit)? = null) = post {
+    fun applyCameraRequest(
+        request: CameraRequest,
+        completion: ((CameraResolution) -> Unit)? = null
+    ) = post {
         pendingCamera.addLast(request to completion)
         applyPendingCamera()
     }
@@ -217,7 +229,10 @@ internal class RenderThread(cacheDir: String) {
     }
 
     /** Waits: the caller learns whether the lens was in range. */
-    fun setLens(settings: LensSettings): Boolean = booleanOnRenderThread { engine?.setLens(settings) ?: false }
+    fun setLens(settings: LensSettings): Boolean = booleanOnRenderThread {
+        engine?.setLens(settings)
+            ?: false
+    }
 
     fun setMotionEnabled(enabled: Boolean) = post { engine?.setMotionEnabled(enabled) }
 
@@ -234,9 +249,18 @@ internal class RenderThread(cacheDir: String) {
     // Policy. Posted so it lands before any decode queued after it on the same handler.
 
     /** [completion] runs on the main thread, in request order; never after [release]. */
-    fun applyRenderPolicy(policy: RenderPolicy, completion: ((RenderPolicyResolution) -> Unit)? = null) = post {
-        val resolution = engine?.applyRenderPolicy(policy) ?: RenderPolicyResolution(
-            RenderPolicy(), accepted = false, preparationFailed = true, error = "SplatKit engine is released")
+    fun applyRenderPolicy(
+        policy: RenderPolicy,
+        completion: ((RenderPolicyResolution) -> Unit)? = null
+    ) = post {
+        val resolution = engine?.applyRenderPolicy(
+            policy
+        ) ?: RenderPolicyResolution(
+            RenderPolicy(),
+            accepted = false,
+            preparationFailed = true,
+            error = "SplatKit engine is released"
+        )
         if (completion != null) mainHandler.post { completion(resolution) }
     }
 
@@ -260,7 +284,11 @@ internal class RenderThread(cacheDir: String) {
         try {
             loader.execute {
                 engine?.let {
-                    if (it.isValid && !it.setSourceFrame(frame)) Log.e(TAG, "native code rejected frame $frame")
+                    if (it.isValid &&
+                        !it.setSourceFrame(frame)
+                    ) {
+                        Log.e(TAG, "native code rejected frame $frame")
+                    }
                     block(it)
                 }
             }

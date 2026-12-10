@@ -2,23 +2,23 @@ package com.splatkit.engine
 
 import android.util.Log
 import android.view.Surface
-import com.splatkit.CameraPose
+import com.splatkit.CAPABILITY_FIELDS
 import com.splatkit.CameraMode
+import com.splatkit.CameraPose
 import com.splatkit.CameraRequest
 import com.splatkit.CameraResolution
 import com.splatkit.CameraState
 import com.splatkit.CharacterSettings
 import com.splatkit.CoordinateFrame
-import com.splatkit.LensSettings
 import com.splatkit.DeviceCapabilities
-import com.splatkit.RenderPolicy
-import com.splatkit.SplatStats
-import com.splatkit.WorldPoint
-import com.splatkit.SPLAT_STATS_FLOATS
-import com.splatkit.CAPABILITY_FIELDS
+import com.splatkit.LensSettings
 import com.splatkit.RENDER_POLICY_FIELDS
 import com.splatkit.RENDER_POLICY_RESOLUTION_FIELDS
+import com.splatkit.RenderPolicy
 import com.splatkit.RenderPolicyResolution
+import com.splatkit.SPLAT_STATS_FLOATS
+import com.splatkit.SplatStats
+import com.splatkit.WorldPoint
 import com.splatkit.decodeDeviceCapabilities
 import com.splatkit.decodeRenderPolicy
 import com.splatkit.decodeRenderPolicyResolution
@@ -47,6 +47,7 @@ internal class SplatEngine(cacheDir: String) {
     // Written on the render thread and read from any thread without a native call: the
     // applied policy changes only in applyRenderPolicy, and a device's capabilities never do.
     @Volatile private var appliedPolicy: RenderPolicy? = null
+
     @Volatile private var capabilities: DeviceCapabilities? = null
 
     init {
@@ -64,7 +65,12 @@ internal class SplatEngine(cacheDir: String) {
 
     /** Wire IDs match the shared engine's first four events and AndroidEngine's frame event. */
     enum class Event(val nativeId: Int) {
-        WORLD_READY(0), WORLD_FAILED(1), COLLIDER_READY(2), COLLIDER_FAILED(3), WORLD_FRAME_READY(4), GPU_FAILED(5);
+        WORLD_READY(0),
+        WORLD_FAILED(1),
+        COLLIDER_READY(2),
+        COLLIDER_FAILED(3),
+        WORLD_FRAME_READY(4),
+        GPU_FAILED(5);
 
         companion object {
             fun fromNative(kind: Int): Event? = entries.firstOrNull { it.nativeId == kind }
@@ -94,16 +100,18 @@ internal class SplatEngine(cacheDir: String) {
     fun loadWorldFile(path: String) = nativeLoadWorldFile(handle, path)
     fun loadTiledWorldFile(path: String) = nativeLoadTiledWorldFile(handle, path)
     fun loadColliderFile(path: String) = nativeLoadColliderFile(handle, path)
+
     /** Null clears it. False when native code names no frame by these letters; the previous one stays. */
-    fun setSourceFrame(frame: CoordinateFrame?): Boolean = nativeSetSourceFrame(handle, frame?.letters)
+    fun setSourceFrame(frame: CoordinateFrame?): Boolean =
+        nativeSetSourceFrame(handle, frame?.letters)
 
     // Camera and input.
 
     fun setCameraPose(pose: CameraPose) =
         nativeSetCameraPose(handle, pose.x, pose.y, pose.z, pose.yaw, pose.pitch)
 
-    fun lookAt(from: WorldPoint, target: WorldPoint, up: WorldPoint) = nativeSetCameraLookAt(
-        handle, from.x, from.y, from.z, target.x, target.y, target.z, up.x, up.y, up.z)
+    fun lookAt(from: WorldPoint, target: WorldPoint, up: WorldPoint) =
+        nativeSetCameraLookAt(handle, from.x, from.y, from.z, target.x, target.y, target.z, up.x, up.y, up.z)
 
     fun setAnchor(point: WorldPoint) = nativeSetAnchor(handle, point.x, point.y, point.z)
     fun orbit(deltaAzimuth: Float, deltaElevation: Float): Boolean =
@@ -122,8 +130,13 @@ internal class SplatEngine(cacheDir: String) {
 
     /** Applies and snapshots one complete camera request on the render thread. */
     fun applyCameraRequest(request: CameraRequest): CameraResolution {
-        if (handle == 0L) return CameraResolution(defaultCameraState(), false,
-            "SplatKit engine is unavailable")
+        if (handle == 0L) {
+            return CameraResolution(
+                defaultCameraState(),
+                false,
+                "SplatKit engine is unavailable"
+            )
+        }
         cameraScratch[0] = request.mode.wire.toDouble()
         cameraScratch[1] = request.anchor.x.toDouble()
         cameraScratch[2] = request.anchor.y.toDouble()
@@ -147,6 +160,7 @@ internal class SplatEngine(cacheDir: String) {
     fun look(deltaYaw: Float, deltaPitch: Float) = nativeLook(handle, deltaYaw, deltaPitch)
     fun walk(forward: Float, right: Float) = nativeWalk(handle, forward, right)
     fun setVelocity(forward: Float, right: Float) = nativeSetVelocity(handle, forward, right)
+
     /** False when a value is not a walkable one; the previous settings stay. */
     fun setCharacter(settings: CharacterSettings): Boolean =
         nativeSetCharacter(handle, settings.eyeHeight, settings.bodyRadius, settings.stepHeight)
@@ -155,8 +169,13 @@ internal class SplatEngine(cacheDir: String) {
     fun setLens(settings: LensSettings): Boolean {
         val range = settings.depthRange
         return nativeSetLens(
-            handle, settings.fieldOfViewDegrees != null, settings.fieldOfViewDegrees ?: 0f,
-            range != null, range?.nearPlane ?: 0f, range?.farPlane ?: 0f)
+            handle,
+            settings.fieldOfViewDegrees != null,
+            settings.fieldOfViewDegrees ?: 0f,
+            range != null,
+            range?.nearPlane ?: 0f,
+            range?.farPlane ?: 0f
+        )
     }
 
     fun setAttitude(rowMajor: FloatArray) = nativeSetAttitude(handle, rowMajor)
@@ -180,8 +199,12 @@ internal class SplatEngine(cacheDir: String) {
     fun applyRenderPolicy(policy: RenderPolicy): RenderPolicyResolution {
         val current = appliedPolicy
         if (handle == 0L || current == null) {
-            return RenderPolicyResolution(RenderPolicy(), accepted = false, preparationFailed = true,
-                error = "SplatKit engine is unavailable")
+            return RenderPolicyResolution(
+                RenderPolicy(),
+                accepted = false,
+                preparationFailed = true,
+                error = "SplatKit engine is unavailable"
+            )
         }
         // Kotlin checks the ranges first so no out-of-range integer reaches the native casts.
         renderPolicyError(policy)?.let { error ->
@@ -240,7 +263,14 @@ internal class SplatEngine(cacheDir: String) {
     private external fun nativeLoadTiledWorldFile(handle: Long, path: String)
     private external fun nativeLoadColliderFile(handle: Long, path: String)
     private external fun nativeSetSourceFrame(handle: Long, letters: String?): Boolean
-    private external fun nativeSetCameraPose(handle: Long, x: Float, y: Float, z: Float, yaw: Float, pitch: Float)
+    private external fun nativeSetCameraPose(
+        handle: Long,
+        x: Float,
+        y: Float,
+        z: Float,
+        yaw: Float,
+        pitch: Float
+    )
     private external fun nativeSetCameraLookAt(
         handle: Long,
         fromX: Float,
@@ -251,27 +281,36 @@ internal class SplatEngine(cacheDir: String) {
         targetZ: Float,
         upX: Float,
         upY: Float,
-        upZ: Float,
+        upZ: Float
     )
     private external fun nativeSetAnchor(handle: Long, x: Float, y: Float, z: Float)
-    private external fun nativeOrbit(handle: Long, deltaAzimuth: Float, deltaElevation: Float): Boolean
+    private external fun nativeOrbit(
+        handle: Long,
+        deltaAzimuth: Float,
+        deltaElevation: Float
+    ): Boolean
     private external fun nativeDolly(handle: Long, deltaRadius: Float): Boolean
     private external fun nativeFocus(handle: Long, x: Float, y: Float): Boolean
     private external fun nativeStartOrbitAnimation(
         handle: Long,
         degrees: Float,
         degreesPerSecond: Float,
-        easeInOut: Boolean,
+        easeInOut: Boolean
     ): Boolean
+
     /** Fills [out] (at least [POSE_FLOATS]) with x, y, z, yaw, pitch. */
     private external fun nativeCameraPose(handle: Long, out: FloatArray)
-    private external fun nativeApplyCameraRequest(handle: Long, requested: DoubleArray, out: DoubleArray): String
+    private external fun nativeApplyCameraRequest(
+        handle: Long,
+        requested: DoubleArray,
+        out: DoubleArray
+    ): String
     private external fun nativeCameraState(handle: Long, out: DoubleArray)
     private external fun nativeSetCharacter(
         handle: Long,
         eyeHeight: Float,
         bodyRadius: Float,
-        stepHeight: Float,
+        stepHeight: Float
     ): Boolean
     private external fun nativeSetLens(
         handle: Long,
@@ -279,7 +318,7 @@ internal class SplatEngine(cacheDir: String) {
         fieldOfViewDegrees: Float,
         hasDepthRange: Boolean,
         nearPlane: Float,
-        farPlane: Float,
+        farPlane: Float
     ): Boolean
     private external fun nativeLook(handle: Long, deltaYaw: Float, deltaPitch: Float)
     private external fun nativeWalk(handle: Long, forward: Float, right: Float)
@@ -293,16 +332,24 @@ internal class SplatEngine(cacheDir: String) {
     private external fun nativeSetResidencyBudget(handle: Long, splats: Int)
     private external fun nativeSetMaxShDegree(handle: Long, degree: Int)
     private external fun nativeSetShDegree(handle: Long, degree: Int)
+
     /**
      * Applies a policy and fills [out] ([RENDER_POLICY_RESOLUTION_FIELDS]) with accepted,
      * preparationFailed and the effective policy. Returns the rejection reason or the warnings.
      */
-    private external fun nativeApplyRenderPolicy(handle: Long, requested: DoubleArray, out: DoubleArray): Array<String>
+    private external fun nativeApplyRenderPolicy(
+        handle: Long,
+        requested: DoubleArray,
+        out: DoubleArray
+    ): Array<String>
+
     /** Fills [out] (at least [RENDER_POLICY_FIELDS]) with the applied policy. */
     private external fun nativeRenderPolicy(handle: Long, out: DoubleArray)
+
     /** Fills [out] (at least [CAPABILITY_FIELDS]) with limits, flags, support and fallback. */
     private external fun nativeCapabilities(handle: Long, out: DoubleArray)
     private external fun nativeStartBenchmark(handle: Long, seconds: Float)
+
     /** Fills [out] using the [decodeSplatStats] layout ([SPLAT_STATS_FLOATS] floats). */
     private external fun nativeStats(handle: Long, out: FloatArray)
 
@@ -312,17 +359,31 @@ internal class SplatEngine(cacheDir: String) {
         const val CAMERA_REQUEST_FIELDS = 8
         const val CAMERA_RESOLUTION_FIELDS = 10
 
-        fun defaultCameraState() = CameraState(CameraMode.FIRST_PERSON, false,
-            WorldPoint(0f, 0f, 0f), 0f, 0f, 0f, 0f)
+        fun defaultCameraState() = CameraState(
+            CameraMode.FIRST_PERSON,
+            false,
+            WorldPoint(0f, 0f, 0f),
+            0f,
+            0f,
+            0f,
+            0f
+        )
 
         fun decodeCameraState(values: DoubleArray, offset: Int) = CameraState(
             mode = CameraMode.fromWire(values[offset].toInt()) ?: CameraMode.FIRST_PERSON,
             hasAnchor = values[offset + 8] != 0.0,
-            anchor = WorldPoint(values[offset + 1].toFloat(), values[offset + 2].toFloat(), values[offset + 3].toFloat()),
+            anchor = WorldPoint(
+                values[offset + 1].toFloat(),
+                values[offset + 2].toFloat(),
+                values[
+                    offset +
+                        3
+                ].toFloat()
+            ),
             radius = values[offset + 4].toFloat(),
             azimuth = values[offset + 5].toFloat(),
             elevation = values[offset + 6].toFloat(),
-            orbitRadiansPerSecond = values[offset + 7].toFloat(),
+            orbitRadiansPerSecond = values[offset + 7].toFloat()
         )
 
         init {

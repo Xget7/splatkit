@@ -15,7 +15,9 @@ class CoordinateFrameTest {
     }
 
     @Test fun acceptsExactlyTheFortyEightFramesOnThreeDistinctAxes() {
-        val accepted = letters.flatMap { x -> letters.flatMap { y -> letters.map { z -> "$x$y$z" } } }
+        val accepted = letters.flatMap { x ->
+            letters.flatMap { y -> letters.map { z -> "$x$y$z" } }
+        }
             .mapNotNull { CoordinateFrame.parse(it) }
         assertEquals(48, accepted.size)
         accepted.forEach { assertEquals(it, CoordinateFrame.parse(it.letters)) }

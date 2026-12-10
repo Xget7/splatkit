@@ -7,7 +7,8 @@ class SplatStatsTest {
     @Test fun decodesTimingsFlagsAndCompletedCounts() {
         val snapshot = SplatStats()
         val result = decodeSplatStats(
-            floatArrayOf(60f, 16f, 7f, 3f, 500000f, 1f, 0f, 123f, 2f), snapshot
+            floatArrayOf(60f, 16f, 7f, 3f, 500000f, 1f, 0f, 123f, 2f),
+            snapshot
         )
         assertSame(snapshot, result)
         assertEquals(60f, result.fps, 0f)

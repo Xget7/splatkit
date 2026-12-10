@@ -3,6 +3,7 @@ package com.splatkit.devapp
 import com.splatkit.CameraPose
 import com.splatkit.CoordinateFrame
 import com.splatkit.RenderQuality
+import java.math.BigDecimal
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -10,11 +11,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import java.math.BigDecimal
 
 /** The intent extra holding the whole run file as JSON. */
 const val RUN_EXTRA = "run"
-
 
 private const val SCHEMA_VERSION = 1
 private const val POSE_LENGTH = 5
@@ -48,7 +47,7 @@ private val JSON_NUMBER = Regex("^-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)
 class RunFileException(
     /** Dotted key path of the offending value; empty for the document itself. */
     val path: String,
-    reason: String,
+    reason: String
 ) : IllegalArgumentException(if (path.isEmpty()) reason else "$path: $reason")
 
 /** A decoded run file. Absent sections take the app's defaults: bundled world, interactive. */
@@ -57,25 +56,29 @@ data class RunFile(
     val renderer: RunRenderer = RunRenderer(),
     val pose: CameraPose? = null,
     /** Non-null makes a scripted run. */
-    val run: RunSchedule? = null,
+    val run: RunSchedule? = null
 ) {
     companion object {
         /** Throws [RunFileException]. */
         fun decode(json: String): RunFile = decode(parse(json))
 
-        internal fun parse(json: String): JsonElement =
-            try {
-                Json.parseToJsonElement(json)
-            } catch (e: SerializationException) {
-                throw RunFileException("", "not JSON: ${e.message}")
-            }
+        internal fun parse(json: String): JsonElement = try {
+            Json.parseToJsonElement(json)
+        } catch (e: SerializationException) {
+            throw RunFileException("", "not JSON: ${e.message}")
+        }
 
         internal fun decode(document: JsonElement): RunFile {
-            if (document !is JsonObject) throw RunFileException("", "the run file must be a JSON object")
+            if (document !is JsonObject) {
+                throw RunFileException(
+                    "",
+                    "the run file must be a JSON object"
+                )
+            }
             val root = document.fields(
                 "",
                 known = setOf(Key.SCHEMA_VERSION, Key.WORLD, Key.RENDERER, Key.POSE, Key.RUN),
-                required = setOf(Key.SCHEMA_VERSION),
+                required = setOf(Key.SCHEMA_VERSION)
             )
             val version = root.getValue(Key.SCHEMA_VERSION)
             if (version.integer(Key.SCHEMA_VERSION) != SCHEMA_VERSION) {
@@ -85,7 +88,7 @@ data class RunFile(
                 world = root[Key.WORLD]?.let(::world),
                 renderer = root[Key.RENDERER]?.let(::renderer) ?: RunRenderer(),
                 pose = root[Key.POSE]?.let(::pose),
-                run = root[Key.RUN]?.let(::schedule),
+                run = root[Key.RUN]?.let(::schedule)
             )
         }
     }
@@ -96,7 +99,7 @@ data class RunWorld(
     val file: String,
     /** Null reads the file's own frame. */
     val sourceFrame: CoordinateFrame? = null,
-    val collider: String? = null,
+    val collider: String? = null
 )
 
 /** Null fields keep the quality level's value. */
@@ -106,7 +109,7 @@ data class RunRenderer(
     val budget: Int? = null,
     val subpixel: Float? = null,
     val lodErrorPixels: Float? = null,
-    val lodSplatLimit: Int? = null,
+    val lodSplatLimit: Int? = null
 )
 
 /** A turn in place through `startBenchmark`. */
@@ -130,7 +133,9 @@ sealed interface Launch {
         fun fromExtras(keys: Set<String>, run: String?): Launch {
             val unknown = keys.filter { it != RUN_EXTRA && '.' !in it }.sorted()
             if (unknown.isNotEmpty()) {
-                return Invalid("unknown extra ${unknown.joinToString()}; pass settings in the $RUN_EXTRA extra")
+                return Invalid(
+                    "unknown extra ${unknown.joinToString()}; pass settings in the $RUN_EXTRA extra"
+                )
             }
             if (RUN_EXTRA !in keys) return Default
             if (run == null) return Invalid("the $RUN_EXTRA extra must be a string (--es)")
@@ -148,23 +153,30 @@ private fun world(element: JsonElement): RunWorld {
     val fields = element.fields(
         Key.WORLD,
         known = setOf(Key.FILE, Key.SOURCE_FRAME, Key.COLLIDER),
-        required = setOf(Key.FILE),
+        required = setOf(Key.FILE)
     )
     val sourceFramePath = path(Key.WORLD, Key.SOURCE_FRAME)
     return RunWorld(
         file = fields.getValue(Key.FILE).nonEmptyString(path(Key.WORLD, Key.FILE)),
         sourceFrame = fields[Key.SOURCE_FRAME]?.let { value ->
             val letters = value.string(sourceFramePath)
-            CoordinateFrame.parse(letters) ?: fail(sourceFramePath, "must name each of rl, ud and bf once")
+            CoordinateFrame.parse(letters)
+                ?: fail(sourceFramePath, "must name each of rl, ud and bf once")
         },
-        collider = fields[Key.COLLIDER]?.nonEmptyString(path(Key.WORLD, Key.COLLIDER)),
+        collider = fields[Key.COLLIDER]?.nonEmptyString(path(Key.WORLD, Key.COLLIDER))
     )
 }
 
 private fun renderer(element: JsonElement): RunRenderer {
     val fields = element.fields(
         Key.RENDERER,
-        known = setOf(Key.QUALITY, Key.BUDGET, Key.SUBPIXEL, Key.LOD_ERROR_PIXELS, Key.LOD_SPLAT_LIMIT),
+        known = setOf(
+            Key.QUALITY,
+            Key.BUDGET,
+            Key.SUBPIXEL,
+            Key.LOD_ERROR_PIXELS,
+            Key.LOD_SPLAT_LIMIT
+        )
     )
     fun at(key: String) = path(Key.RENDERER, key)
     return RunRenderer(
@@ -174,9 +186,15 @@ private fun renderer(element: JsonElement): RunRenderer {
                 ?: fail(at(Key.QUALITY), "is not an Android quality level")
         },
         budget = fields[Key.BUDGET]?.let { it.integer(at(Key.BUDGET)).atLeast(0, at(Key.BUDGET)) },
-        subpixel = fields[Key.SUBPIXEL]?.let { it.number(at(Key.SUBPIXEL)).atLeast(0f, at(Key.SUBPIXEL)) },
-        lodErrorPixels = fields[Key.LOD_ERROR_PIXELS]?.let { it.number(at(Key.LOD_ERROR_PIXELS)).positive(at(Key.LOD_ERROR_PIXELS)) },
-        lodSplatLimit = fields[Key.LOD_SPLAT_LIMIT]?.let { it.integer(at(Key.LOD_SPLAT_LIMIT)).atLeast(0, at(Key.LOD_SPLAT_LIMIT)) },
+        subpixel = fields[Key.SUBPIXEL]?.let {
+            it.number(at(Key.SUBPIXEL)).atLeast(0f, at(Key.SUBPIXEL))
+        },
+        lodErrorPixels = fields[Key.LOD_ERROR_PIXELS]?.let {
+            it.number(at(Key.LOD_ERROR_PIXELS)).positive(at(Key.LOD_ERROR_PIXELS))
+        },
+        lodSplatLimit = fields[Key.LOD_SPLAT_LIMIT]?.let {
+            it.integer(at(Key.LOD_SPLAT_LIMIT)).atLeast(0, at(Key.LOD_SPLAT_LIMIT))
+        }
     )
 }
 
@@ -190,7 +208,7 @@ private fun schedule(element: JsonElement): RunSchedule {
         Key.RUN,
         known = setOf(Key.SECONDS),
         required = setOf(Key.SECONDS),
-        iosOnly = setOf(Key.ORBIT, Key.CAPTURE_AT, Key.MONITOR),
+        iosOnly = setOf(Key.ORBIT, Key.CAPTURE_AT, Key.MONITOR)
     )
     val secondsPath = path(Key.RUN, Key.SECONDS)
     return RunSchedule(fields.getValue(Key.SECONDS).number(secondsPath).positive(secondsPath))
@@ -205,7 +223,7 @@ private fun JsonElement.fields(
     at: String,
     known: Set<String>,
     required: Set<String> = emptySet(),
-    iosOnly: Set<String> = emptySet(),
+    iosOnly: Set<String> = emptySet()
 ): JsonObject {
     val fields = this as? JsonObject ?: fail(at, "must be an object")
     required.firstOrNull { it !in fields }?.let { fail(path(at, it), "missing") }
@@ -245,7 +263,9 @@ private fun JsonElement.integer(at: String): Int {
 private fun JsonElement.string(at: String): String =
     (this as? JsonPrimitive)?.takeIf { it.isString }?.content ?: fail(at, "must be a string")
 
-private fun JsonElement.nonEmptyString(at: String): String = string(at).ifEmpty { fail(at, "must not be empty") }
+private fun JsonElement.nonEmptyString(at: String): String = string(at).ifEmpty {
+    fail(at, "must not be empty")
+}
 
 private fun JsonElement.numbers(at: String, count: Int): List<Float> {
     val items = this as? JsonArray ?: fail(at, "must be an array of $count numbers")
@@ -253,7 +273,12 @@ private fun JsonElement.numbers(at: String, count: Int): List<Float> {
     return items.mapIndexed { index, item -> item.number(path(at, index.toString())) }
 }
 
-private fun <T : Comparable<T>> T.atLeast(minimum: T, at: String) = also { if (it < minimum) fail(at, "must be at least $minimum") }
-
+private fun <T : Comparable<T>> T.atLeast(minimum: T, at: String) = also {
+    if (it <
+        minimum
+    ) {
+        fail(at, "must be at least $minimum")
+    }
+}
 
 private fun Float.positive(at: String) = also { if (it <= 0f) fail(at, "must be greater than 0") }
