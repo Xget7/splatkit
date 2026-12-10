@@ -16,8 +16,8 @@ Beta: the API can change before 1.0.
 
 | Platform | Dependency | Needs |
 |---|---|---|
-| Android | `implementation("io.github.xget7:splatkit-android:0.1.0-beta.4")` | API 29+, Vulkan 1.1, arm64-v8a |
-| iOS | Swift Package Manager, [splatkit-ios](https://github.com/Xget7/splatkit-ios), exact `0.1.0-beta.4` | iOS 17+, A14 or M1 and newer |
+| Android | `implementation("io.github.xget7:splatkit-android:0.1.0-beta.5")` | API 29+, Vulkan 1.1, arm64-v8a |
+| iOS | Swift Package Manager, [splatkit-ios](https://github.com/Xget7/splatkit-ios), exact `0.1.0-beta.5` | iOS 17+, A14 or M1 and newer |
 | React Native | `npm install @splatkit/react-native@next` | React Native 0.87, New Architecture |
 
 ## Use

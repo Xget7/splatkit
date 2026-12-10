@@ -1,5 +1,5 @@
 {
   "_comment": "The splatkit-ios release scripts/fetch-ios-xcframework.cjs downloads at npm prepack. Update after cutting a new splatkit-ios release; sha256 comes from swift package compute-checksum (scripts/package-ios.sh), which is also the SPM checksum.",
-  "version": "0.1.0-beta.4",
-  "sha256": "e7412bb270d1c73dd9387a626617f214a5392d5b8e8c339c76367ae58f56f0e8"
+  "version": "0.1.0-beta.5",
+  "sha256": "e2c7c9895de09503be00639bf8403c1dfb10fdb4d75f3742445ba8fe2e09fc85"
 }
