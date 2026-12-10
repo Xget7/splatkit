@@ -1,10 +1,9 @@
 package com.splatkit
 
-/**
- * The renderer-applicable policy, shared with the JS contract and the C++ engine. Enum
- * wire values and numeric ranges must stay identical across the three so the JS
- * authority and the native re-validation agree; keep them in step.
- */
+// The renderer-applicable policy, shared with the JS contract and the C++ engine. Enum
+// wire values and numeric ranges must stay identical across the three so the JS
+// authority and the native re-validation agree; keep them in step.
+
 /** Sort depth-key width: 16 quantizes camera depth linearly, 32 keeps the float bits. */
 enum class SortDepth(val wire: Int) {
     BITS_16(16),

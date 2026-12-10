@@ -110,8 +110,12 @@ internal class SplatEngine(cacheDir: String) {
     fun setCameraPose(pose: CameraPose) =
         nativeSetCameraPose(handle, pose.x, pose.y, pose.z, pose.yaw, pose.pitch)
 
-    fun lookAt(from: WorldPoint, target: WorldPoint, up: WorldPoint) =
-        nativeSetCameraLookAt(handle, from.x, from.y, from.z, target.x, target.y, target.z, up.x, up.y, up.z)
+    fun lookAt(from: WorldPoint, target: WorldPoint, up: WorldPoint) = nativeSetCameraLookAt(
+        handle,
+        from.x, from.y, from.z,
+        target.x, target.y, target.z,
+        up.x, up.y, up.z
+    )
 
     fun setAnchor(point: WorldPoint) = nativeSetAnchor(handle, point.x, point.y, point.z)
     fun orbit(deltaAzimuth: Float, deltaElevation: Float): Boolean =

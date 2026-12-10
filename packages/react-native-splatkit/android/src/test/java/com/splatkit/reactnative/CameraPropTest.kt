@@ -2,7 +2,9 @@ package com.splatkit.reactnative
 
 import com.facebook.react.bridge.JavaOnlyMap
 import com.splatkit.CameraMode
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class CameraPropTest {

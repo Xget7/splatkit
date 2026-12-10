@@ -256,7 +256,7 @@ class SplatSurfaceView @JvmOverloads constructor(context: Context, attrs: Attrib
      */
     var maxFramesPerSecond: Float? = null
         set(value) {
-            require(value == null || value.isFinite() && value > 0) {
+            require(value == null || (value.isFinite() && value > 0)) {
                 "maxFramesPerSecond must be finite and positive"
             }
             field = value?.coerceIn(MIN_FRAME_RATE_CAP, MAX_FRAME_RATE_CAP)

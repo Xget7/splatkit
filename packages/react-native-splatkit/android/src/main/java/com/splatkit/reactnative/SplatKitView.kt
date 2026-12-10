@@ -291,7 +291,7 @@ class SplatKitView(private val reactContext: ThemedReactContext) :
 
     /** A malformed request leaves both the active camera and the retained request intact. */
     internal fun invalidCamera(revision: Int, message: String) {
-        if (dropped || revision > 0 && revision == cameraRevisionSeen) return
+        if (dropped || (revision > 0 && revision == cameraRevisionSeen)) return
         if (revision > 0) cameraRevisionSeen = revision
         emitCamera(
             revision,

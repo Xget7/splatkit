@@ -44,7 +44,11 @@ internal fun parsePolicyProp(map: ReadableMap): RevisionedPolicy? {
 internal fun policyOutcome(resolution: RenderPolicyResolution): PolicyOutcome = when {
     !resolution.accepted -> PolicyOutcome(
         PolicyPhase.REJECTED,
-        if (resolution.preparationFailed) ErrorCode.POLICY_PREPARATION_FAILED else ErrorCode.INVALID_POLICY,
+        if (resolution.preparationFailed) {
+            ErrorCode.POLICY_PREPARATION_FAILED
+        } else {
+            ErrorCode.INVALID_POLICY
+        },
         resolution.error.orEmpty()
     )
 

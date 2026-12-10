@@ -4,7 +4,11 @@ import com.facebook.react.bridge.JavaOnlyMap
 import com.splatkit.RenderPolicy
 import com.splatkit.RenderPolicyResolution
 import com.splatkit.SortDepth
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PolicyPropTest {
