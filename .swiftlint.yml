@@ -1,0 +1,66 @@
+# SwiftLint for the iOS SDK, the dev app, the React Native example host and Package.swift.
+# scripts/lint-swift.sh runs it with --strict, so a warning fails like an error.
+
+# A commit can stage only Swift files that `excluded` skips.
+allow_zero_lintable_files: true
+excluded:
+  - build
+  - .build
+  - "**/Pods"
+  - "**/node_modules"
+
+opt_in_rules:
+  # Correctness
+  - async_without_await
+  - balanced_xctest_lifecycle
+  - discarded_notification_center_observer
+  - empty_xctest_method
+  - fatal_error_message
+  - identical_operands
+  - overridden_super_call
+  - private_swiftui_state
+  - prohibited_super_call
+  - unhandled_throwing_task
+  - unneeded_escaping
+  - unneeded_throws_rethrows
+  - unowned_variable_capture
+  - weak_delegate
+  - xct_specific_matcher
+  - yoda_condition
+  # Collections and performance
+  - contains_over_filter_count
+  - contains_over_filter_is_empty
+  - contains_over_first_not_nil
+  - contains_over_range_nil_comparison
+  - empty_collection_literal
+  - empty_count
+  - empty_string
+  - first_where
+  - flatmap_over_map_reduce
+  - last_where
+  - reduce_into
+  - sorted_first_last
+  # Idiom
+  - legacy_multiple
+  - modifier_order
+  - operator_usage_whitespace
+  - redundant_nil_coalescing
+  - shorthand_optional_binding
+  - toggle_bool
+
+# Coordinates, interpolation and vectors keep their math names.
+identifier_name:
+  excluded: [id, x, y, z, a, b, t, dt, up, ok]
+
+# The 100 columns .clang-format and ktlint use.
+line_length:
+  warning: 100
+  ignores_urls: true
+
+# The limits detekt keeps for Kotlin (LongMethod, LargeClass).
+function_body_length:
+  warning: 60
+type_body_length:
+  warning: 600
+file_length:
+  warning: 600
