@@ -71,10 +71,7 @@ data class RunFile(
 
         internal fun decode(document: JsonElement): RunFile {
             if (document !is JsonObject) {
-                throw RunFileException(
-                    "",
-                    "the run file must be a JSON object"
-                )
+                throw RunFileException("", "the run file must be a JSON object")
             }
             val root = document.fields(
                 "",
@@ -277,9 +274,7 @@ private fun JsonElement.numbers(at: String, count: Int): List<Float> {
 }
 
 private fun <T : Comparable<T>> T.atLeast(minimum: T, at: String) = also {
-    if (it <
-        minimum
-    ) {
+    if (it < minimum) {
         fail(at, "must be at least $minimum")
     }
 }

@@ -135,11 +135,7 @@ internal class SplatEngine(cacheDir: String) {
     /** Applies and snapshots one complete camera request on the render thread. */
     fun applyCameraRequest(request: CameraRequest): CameraResolution {
         if (handle == 0L) {
-            return CameraResolution(
-                defaultCameraState(),
-                false,
-                "SplatKit engine is unavailable"
-            )
+            return CameraResolution(defaultCameraState(), false, "SplatKit engine is unavailable")
         }
         encodeCameraRequest(request, cameraScratch)
         val error = nativeApplyCameraRequest(handle, cameraScratch, cameraResultScratch)

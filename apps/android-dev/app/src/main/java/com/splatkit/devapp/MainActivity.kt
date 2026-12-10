@@ -191,12 +191,8 @@ class MainActivity : Activity() {
      */
     private fun applyIntent(intent: Intent?) {
         val extras = intent?.extras
-        val run = when (
-            val launch = Launch.fromExtras(
-                extras?.keySet().orEmpty(),
-                extras?.getString(RUN_EXTRA)
-            )
-        ) {
+        val launch = Launch.fromExtras(extras?.keySet().orEmpty(), extras?.getString(RUN_EXTRA))
+        val run = when (launch) {
             Launch.Default -> RunFile()
             is Launch.Run -> launch.file.also { Log.i(TAG, "$RUN_ACCEPTED ${launch.json}") }
             is Launch.Invalid -> return toast("$RUN_INVALID ${launch.message}")
@@ -254,11 +250,7 @@ class MainActivity : Activity() {
                     splatView.loadCollider(assets.open(BUNDLED_COLLIDER).use { it.readBytes() })
                 } else {
                     val file = externalFile(world.file)
-                    if (world.file.endsWith(
-                            TILED_WORLD_SUFFIX,
-                            ignoreCase = true
-                        )
-                    ) {
+                    if (world.file.endsWith(TILED_WORLD_SUFFIX, ignoreCase = true)) {
                         splatView.loadTiledWorld(file)
                     } else {
                         splatView.loadWorld(file)

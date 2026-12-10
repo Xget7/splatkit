@@ -77,10 +77,7 @@ class WorldSessionTest {
                 valid.copy(fieldOfViewDegrees = 9.9f), valid.copy(fieldOfViewDegrees = 120.1f),
                 valid.copy(fieldOfViewDegrees = Float.NaN), valid.copy(nearPlane = 0.05f),
                 valid.copy(farPlane = 1000f), valid.copy(nearPlane = -1f, farPlane = 10f),
-                valid.copy(
-                    nearPlane = 2f,
-                    farPlane = 1f
-                ),
+                valid.copy(nearPlane = 2f, farPlane = 1f),
                 valid.copy(nearPlane = 1f, farPlane = Float.NaN),
                 valid.copy(nearPlane = 1f, farPlane = Float.POSITIVE_INFINITY),
                 valid.copy(nearPlane = 0.5f, farPlane = 50_001f)

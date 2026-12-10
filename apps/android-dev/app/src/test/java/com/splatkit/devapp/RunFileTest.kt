@@ -46,9 +46,7 @@ class RunFileTest {
             if (unknown.isNotEmpty()) return@mapNotNull "$name: unknown case keys $unknown"
             val expected = (case["android_error"] ?: case["error"])?.jsonPrimitive?.content
             val actual = rejectionPath(case.getValue("run").toString())
-            if (actual ==
-                expected
-            ) {
+            if (actual == expected) {
                 null
             } else {
                 "$name: expected ${expected ?: "accepted"}, got ${actual ?: "accepted"}"

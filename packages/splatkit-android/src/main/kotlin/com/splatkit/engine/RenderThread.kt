@@ -230,8 +230,7 @@ internal class RenderThread(cacheDir: String) {
 
     /** Waits: the caller learns whether the lens was in range. */
     fun setLens(settings: LensSettings): Boolean = booleanOnRenderThread {
-        engine?.setLens(settings)
-            ?: false
+        engine?.setLens(settings) ?: false
     }
 
     fun setMotionEnabled(enabled: Boolean) = post { engine?.setMotionEnabled(enabled) }
@@ -253,14 +252,13 @@ internal class RenderThread(cacheDir: String) {
         policy: RenderPolicy,
         completion: ((RenderPolicyResolution) -> Unit)? = null
     ) = post {
-        val resolution = engine?.applyRenderPolicy(
-            policy
-        ) ?: RenderPolicyResolution(
-            RenderPolicy(),
-            accepted = false,
-            preparationFailed = true,
-            error = "SplatKit engine is released"
-        )
+        val resolution = engine?.applyRenderPolicy(policy)
+            ?: RenderPolicyResolution(
+                RenderPolicy(),
+                accepted = false,
+                preparationFailed = true,
+                error = "SplatKit engine is released"
+            )
         if (completion != null) mainHandler.post { completion(resolution) }
     }
 
@@ -284,9 +282,7 @@ internal class RenderThread(cacheDir: String) {
         try {
             loader.execute {
                 engine?.let {
-                    if (it.isValid &&
-                        !it.setSourceFrame(frame)
-                    ) {
+                    if (it.isValid && !it.setSourceFrame(frame)) {
                         Log.e(TAG, "native code rejected frame $frame")
                     }
                     block(it)

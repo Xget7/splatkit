@@ -169,10 +169,8 @@ class SplatKitView(private val reactContext: ThemedReactContext) :
             CameraPose(x.toFloat(), y.toFloat(), z.toFloat(), yaw.toFloat(), pitch.toFloat())
     }
 
-    private fun finite(vararg values: Double) = values.all {
-        it.isFinite() &&
-            it.toFloat().isFinite()
-    }
+    private fun finite(vararg values: Double) =
+        values.all { it.isFinite() && it.toFloat().isFinite() }
 
     // The arguments of the Fabric lookAt command, checked as doubles before narrowing.
     @Suppress("LongParameterList")
@@ -196,12 +194,7 @@ class SplatKitView(private val reactContext: ThemedReactContext) :
     }
 
     fun setAnchor(x: Double, y: Double, z: Double) {
-        if (finite(
-                x,
-                y,
-                z
-            )
-        ) {
+        if (finite(x, y, z)) {
             nativeView?.setAnchor(WorldPoint(x.toFloat(), y.toFloat(), z.toFloat()))
         }
     }
@@ -676,9 +669,9 @@ class SplatKitView(private val reactContext: ThemedReactContext) :
 
     private fun emit(name: String, payload: WritableMap) {
         if (dropped) return
-        UIManagerHelper.getEventDispatcher(
-            reactContext
-        )?.dispatchEvent(SplatKitEvent(UIManagerHelper.getSurfaceId(this), id, name, payload))
+        UIManagerHelper.getEventDispatcher(reactContext)?.dispatchEvent(
+            SplatKitEvent(UIManagerHelper.getSurfaceId(this), id, name, payload)
+        )
     }
 
     override fun onAttachedToWindow() {

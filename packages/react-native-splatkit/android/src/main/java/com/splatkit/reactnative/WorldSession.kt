@@ -137,9 +137,7 @@ internal class WorldSession {
                 true
             }
 
-            WorldPhase.FRAME_READY -> if (!uploaded ||
-                frameReady
-            ) {
+            WorldPhase.FRAME_READY -> if (!uploaded || frameReady) {
                 false
             } else {
                 frameReady = true

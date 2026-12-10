@@ -15,10 +15,7 @@ enum class CameraMode(val wire: Int) {
     ORBIT(1);
 
     companion object {
-        fun fromWire(value: Int): CameraMode? = entries.firstOrNull {
-            it.wire ==
-                value
-        }
+        fun fromWire(value: Int): CameraMode? = entries.firstOrNull { it.wire == value }
     }
 }
 

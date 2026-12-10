@@ -20,11 +20,7 @@ internal fun parseCameraProp(map: ReadableMap): RevisionedCamera? {
     require(revision > 0) { "revision must be positive" }
     val mode = CameraMode.fromWire(map.int32("mode"))
     require(mode != null) { "mode must be 0 or 1" }
-    val anchor = WorldPoint(
-        map.float32("anchorX"),
-        map.float32("anchorY"),
-        map.float32("anchorZ")
-    )
+    val anchor = WorldPoint(map.float32("anchorX"), map.float32("anchorY"), map.float32("anchorZ"))
     val radius = map.float32("radius")
     require(radius > 0f) { "radius must be positive" }
     return RevisionedCamera(
