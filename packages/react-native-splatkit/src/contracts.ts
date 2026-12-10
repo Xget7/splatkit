@@ -96,9 +96,10 @@ export type WorldRequest = Readonly<{
   fieldOfViewDegrees?: number;
   /**
    * The depth range drawn, in world units; set both planes or neither. Absent keeps the
-   * native default of 0.05 to 200. The far plane may be at most 100,000 times the near one.
+   * native default: a near plane at 0.05 and no far plane. The far plane may be at most
+   * 100,000 times the near one.
    * Splats past the far plane are not drawn. The default 16-bit sort keys tie every depth past
-   * 65,536 times the near plane: pair a far plane beyond that with a 32-bit `sortDepth`.
+   * 65,536 times the near plane: a world deeper than that needs a 32-bit `sortDepth`.
    */
   nearPlane?: number;
   farPlane?: number;

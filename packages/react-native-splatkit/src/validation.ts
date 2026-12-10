@@ -13,8 +13,8 @@ export const MAX_RENDER_SCALE = 2;
 export const MIN_FIELD_OF_VIEW_DEGREES = 10;
 export const MAX_FIELD_OF_VIEW_DEGREES = 120;
 /**
- * The widest far to near plane ratio. The shaders read both planes back from the float
- * projection, and past this the far plane drifts from where it was set.
+ * The widest far to near plane ratio. The float projection carries both planes, and past
+ * this the far plane it culls at drifts from where it was set.
  */
 export const MAX_DEPTH_RANGE_RATIO = 100_000;
 
