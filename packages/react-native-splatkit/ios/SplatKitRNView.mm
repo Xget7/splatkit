@@ -6,26 +6,26 @@
 #include <cmath>
 
 /// Stable failure codes shared with the Android adapter, so hosts can branch on them.
-static NSString *const kErrorInvalidRequest = @"INVALID_REQUEST";
-static NSString *const kErrorWorldLoadFailed = @"WORLD_LOAD_FAILED";
-static NSString *const kErrorColliderLoadFailed = @"COLLIDER_LOAD_FAILED";
-static NSString *const kErrorGpuFailed = @"GPU_FAILED";
-static NSString *const kErrorGpuUnavailable = @"GPU_UNAVAILABLE";
-static NSString *const kErrorInvalidPolicy = @"INVALID_POLICY";
-static NSString *const kErrorPolicyPreparationFailed = @"POLICY_PREPARATION_FAILED";
-static NSString *const kErrorInvalidCamera = @"INVALID_CAMERA";
+static NSString* const kErrorInvalidRequest = @"INVALID_REQUEST";
+static NSString* const kErrorWorldLoadFailed = @"WORLD_LOAD_FAILED";
+static NSString* const kErrorColliderLoadFailed = @"COLLIDER_LOAD_FAILED";
+static NSString* const kErrorGpuFailed = @"GPU_FAILED";
+static NSString* const kErrorGpuUnavailable = @"GPU_UNAVAILABLE";
+static NSString* const kErrorInvalidPolicy = @"INVALID_POLICY";
+static NSString* const kErrorPolicyPreparationFailed = @"POLICY_PREPARATION_FAILED";
+static NSString* const kErrorInvalidCamera = @"INVALID_CAMERA";
 
 /// Event phases, spelled as the JS contracts and the Android adapter spell them.
-static NSString *const kWorldPhaseUploaded = @"uploaded";
-static NSString *const kWorldPhaseFrameReady = @"frameReady";
-static NSString *const kWorldPhaseFailed = @"failed";
-static NSString *const kColliderPhaseReady = @"ready";
-static NSString *const kColliderPhaseFailed = @"failed";
-static NSString *const kCameraPhaseApplied = @"applied";
-static NSString *const kCameraPhaseRejected = @"rejected";
-static NSString *const kPolicyPhaseApplied = @"applied";
-static NSString *const kPolicyPhaseWarning = @"warning";
-static NSString *const kPolicyPhaseRejected = @"rejected";
+static NSString* const kWorldPhaseUploaded = @"uploaded";
+static NSString* const kWorldPhaseFrameReady = @"frameReady";
+static NSString* const kWorldPhaseFailed = @"failed";
+static NSString* const kColliderPhaseReady = @"ready";
+static NSString* const kColliderPhaseFailed = @"failed";
+static NSString* const kCameraPhaseApplied = @"applied";
+static NSString* const kCameraPhaseRejected = @"rejected";
+static NSString* const kPolicyPhaseApplied = @"applied";
+static NSString* const kPolicyPhaseWarning = @"warning";
+static NSString* const kPolicyPhaseRejected = @"rejected";
 
 /// Stats snapshots leave the render thread at most twice a second.
 static const CFTimeInterval kStatsInterval = 0.5;
@@ -58,35 +58,35 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
 @class _SplatKitRNLinkProxy;
 
 @interface SplatKitRNView ()
-@property(nonatomic, strong, nullable) CADisplayLink *displayLink;
-@property(nonatomic, strong) _SplatKitRNLinkProxy *linkProxy;
-@property(nonatomic, copy) NSString *requestId;
+@property(nonatomic, strong, nullable) CADisplayLink* displayLink;
+@property(nonatomic, strong) _SplatKitRNLinkProxy* linkProxy;
+@property(nonatomic, copy) NSString* requestId;
 @property(nonatomic, getter=isAttached) BOOL attached;
 @property(nonatomic, getter=isAppActive) BOOL appActive;
 @property(nonatomic) CFTimeInterval lastStatsAt;
 @property(nonatomic) CFTimeInterval lastPoseAt;
-@property(nonatomic, strong, nullable) CMMotionManager *motionManager;
-@property(nonatomic, strong, nullable) NSOperationQueue *motionQueue;
-@property(nonatomic, copy, nullable) NSString *colliderRequestId;
-@property(nonatomic, copy, nullable) NSString *colliderPath;
-- (void)draw:(CADisplayLink *)link;
+@property(nonatomic, strong, nullable) CMMotionManager* motionManager;
+@property(nonatomic, strong, nullable) NSOperationQueue* motionQueue;
+@property(nonatomic, copy, nullable) NSString* colliderRequestId;
+@property(nonatomic, copy, nullable) NSString* colliderPath;
+- (void)draw:(CADisplayLink*)link;
 @end
 
 /// CADisplayLink retains its target, so the link points at this weak proxy instead of
 /// the view to avoid a retain cycle that would keep a recycled view (and its engine)
 /// alive past `dispose`.
 @interface _SplatKitRNLinkProxy : NSObject
-@property(nonatomic, weak) SplatKitRNView *target;
+@property(nonatomic, weak) SplatKitRNView* target;
 @end
 
 @implementation _SplatKitRNLinkProxy
-- (void)tick:(CADisplayLink *)link {
+- (void)tick:(CADisplayLink*)link {
   [self.target draw:link];
 }
 @end
 
 @implementation SplatKitRNView {
-  SKSplatEngine *_engine;
+  SKSplatEngine* _engine;
   dispatch_queue_t _loaderQueue;
   /// Bumped on every accepted `loadWorld:` and on `dispose`. Each load's callbacks capture
   /// the value they were created with and are dropped once it is no longer current.
@@ -107,7 +107,9 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
   BOOL _cameraWorldReady;
 }
 
-+ (Class)layerClass { return CAMetalLayer.class; }
++ (Class)layerClass {
+  return CAMetalLayer.class;
+}
 
 - (instancetype)initWithFrame:(CGRect)frame {
   if ((self = [super initWithFrame:frame])) {
@@ -124,14 +126,19 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
     self.linkProxy = [[_SplatKitRNLinkProxy alloc] init];
     self.linkProxy.target = self;
     // Looking is the only touch the view handles; walking comes from the host's own control.
-    UIPanGestureRecognizer *look = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(onLook:)];
+    UIPanGestureRecognizer* look =
+        [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(onLook:)];
     look.maximumNumberOfTouches = 1;
     [self addGestureRecognizer:look];
-    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
-    [center addObserver:self selector:@selector(appDidEnterBackground)
-                   name:UIApplicationDidEnterBackgroundNotification object:nil];
-    [center addObserver:self selector:@selector(appWillEnterForeground)
-                   name:UIApplicationWillEnterForegroundNotification object:nil];
+    NSNotificationCenter* center = NSNotificationCenter.defaultCenter;
+    [center addObserver:self
+               selector:@selector(appDidEnterBackground)
+                   name:UIApplicationDidEnterBackgroundNotification
+                 object:nil];
+    [center addObserver:self
+               selector:@selector(appWillEnterForeground)
+                   name:UIApplicationWillEnterForegroundNotification
+                 object:nil];
   }
   return self;
 }
@@ -178,7 +185,7 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
 // MARK: - Navigation
 
 // The engine renders on the main thread here, so input drives it directly.
-- (void)onLook:(UIPanGestureRecognizer *)gesture {
+- (void)onLook:(UIPanGestureRecognizer*)gesture {
   const CGPoint d = [gesture translationInView:self];
   [gesture setTranslation:CGPointZero inView:self];
   if (!self.touchLookEnabled) return;
@@ -201,7 +208,8 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
 - (void)lookAtFrom:(SKVec3)position target:(SKVec3)target up:(SKVec3)up {
   if (!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z) ||
       !std::isfinite(target.x) || !std::isfinite(target.y) || !std::isfinite(target.z) ||
-      !std::isfinite(up.x) || !std::isfinite(up.y) || !std::isfinite(up.z)) return;
+      !std::isfinite(up.x) || !std::isfinite(up.y) || !std::isfinite(up.z))
+    return;
   [_engine lookAtFrom:position target:target up:up];
 }
 
@@ -221,15 +229,19 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
   if (std::isfinite(deltaRadius)) [_engine dolly:deltaRadius];
 }
 
-- (void)focusRequestId:(NSString *)requestId x:(float)x y:(float)y {
+- (void)focusRequestId:(NSString*)requestId x:(float)x y:(float)y {
   const BOOL hit = std::isfinite(x) && std::isfinite(y) && [_engine focusX:x y:y];
-  if (self.focusResultEvent != nil) self.focusResultEvent(@{@"requestId": requestId, @"hit": @(hit)});
+  if (self.focusResultEvent != nil)
+    self.focusResultEvent(@{@"requestId" : requestId, @"hit" : @(hit)});
 }
 
-- (void)animateOrbitDegrees:(float)degrees degreesPerSecond:(float)degreesPerSecond
-              easeInOut:(BOOL)easeInOut {
+- (void)animateOrbitDegrees:(float)degrees
+           degreesPerSecond:(float)degreesPerSecond
+                  easeInOut:(BOOL)easeInOut {
   if (std::isfinite(degrees) && std::isfinite(degreesPerSecond)) {
-    [_engine startOrbitAnimationDegrees:degrees degreesPerSecond:degreesPerSecond easeInOut:easeInOut];
+    [_engine startOrbitAnimationDegrees:degrees
+                       degreesPerSecond:degreesPerSecond
+                              easeInOut:easeInOut];
   }
 }
 
@@ -260,20 +272,22 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
     self.motionQueue.name = @"com.splatkit.rn.motion";
     self.motionQueue.maxConcurrentOperationCount = 1;
   }
-  CMMotionManager *manager = self.motionManager;
+  CMMotionManager* manager = self.motionManager;
   if (!manager.isDeviceMotionAvailable || manager.isDeviceMotionActive) return;
-  __weak SplatKitRNView *weakSelf = self;
-  [manager startDeviceMotionUpdatesUsingReferenceFrame:CMAttitudeReferenceFrameXArbitraryCorrectedZVertical
+  __weak SplatKitRNView* weakSelf = self;
+  [manager startDeviceMotionUpdatesUsingReferenceFrame:
+               CMAttitudeReferenceFrameXArbitraryCorrectedZVertical
                                                toQueue:self.motionQueue
-                                           withHandler:^(CMDeviceMotion *motion, NSError *error) {
-    if (motion == nil) return;
-    const CMRotationMatrix m = motion.attitude.rotationMatrix;
-    dispatch_async(dispatch_get_main_queue(), ^{
-      SplatKitRNView *view = weakSelf;
-      if (view == nil || !view.motionEnabled) return;
-      [view applyAttitude:m];
-    });
-  }];
+                                           withHandler:^(CMDeviceMotion* motion, NSError* error) {
+                                             if (motion == nil) return;
+                                             const CMRotationMatrix m =
+                                                 motion.attitude.rotationMatrix;
+                                             dispatch_async(dispatch_get_main_queue(), ^{
+                                               SplatKitRNView* view = weakSelf;
+                                               if (view == nil || !view.motionEnabled) return;
+                                               [view applyAttitude:m];
+                                             });
+                                           }];
 }
 
 - (void)stopMotion {
@@ -289,16 +303,28 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
   float right[3], up[3];
   switch (self.window.windowScene.interfaceOrientation) {
     case UIInterfaceOrientationLandscapeRight:
-      for (int i = 0; i < 3; i++) { right[i] = y[i]; up[i] = -x[i]; }
+      for (int i = 0; i < 3; i++) {
+        right[i] = y[i];
+        up[i] = -x[i];
+      }
       break;
     case UIInterfaceOrientationLandscapeLeft:
-      for (int i = 0; i < 3; i++) { right[i] = -y[i]; up[i] = x[i]; }
+      for (int i = 0; i < 3; i++) {
+        right[i] = -y[i];
+        up[i] = x[i];
+      }
       break;
     case UIInterfaceOrientationPortraitUpsideDown:
-      for (int i = 0; i < 3; i++) { right[i] = -x[i]; up[i] = -y[i]; }
+      for (int i = 0; i < 3; i++) {
+        right[i] = -x[i];
+        up[i] = -y[i];
+      }
       break;
     default:
-      for (int i = 0; i < 3; i++) { right[i] = x[i]; up[i] = y[i]; }
+      for (int i = 0; i < 3; i++) {
+        right[i] = x[i];
+        up[i] = y[i];
+      }
       break;
   }
   const float rowMajor[9] = {right[0], up[0], z[0], right[1], up[1], z[1], right[2], up[2], z[2]};
@@ -322,7 +348,7 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
   if (revision == 0) return;
   const SKCameraRequest request = _pendingCameraRevision ? _pendingCamera : _acceptedCamera;
   _pendingCameraRevision = 0;
-  NSString *reason = nil;
+  NSString* reason = nil;
   const BOOL accepted = revision > 0 && [_engine applyCameraRequest:request reason:&reason];
   if (accepted) {
     _acceptedCamera = request;
@@ -331,14 +357,19 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
   if (self.cameraEvent == nil) return;
   const SKCameraState effective = _engine.cameraState;
   self.cameraEvent(@{
-    @"revision": @(revision), @"phase": accepted ? kCameraPhaseApplied : kCameraPhaseRejected,
-    @"errorCode": accepted ? @"" : kErrorInvalidCamera,
-    @"message": reason ?: (accepted ? @"" : @"revision must be positive"),
-    @"mode": @(effective.mode), @"hasAnchor": @(effective.hasAnchor),
-    @"anchorX": @(effective.anchor.x), @"anchorY": @(effective.anchor.y),
-    @"anchorZ": @(effective.anchor.z), @"radius": @(effective.radius),
-    @"azimuth": @(effective.azimuth), @"elevation": @(effective.elevation),
-    @"orbitRadiansPerSecond": @(effective.orbitRadiansPerSecond),
+    @"revision" : @(revision),
+    @"phase" : accepted ? kCameraPhaseApplied : kCameraPhaseRejected,
+    @"errorCode" : accepted ? @"" : kErrorInvalidCamera,
+    @"message" : reason ?: (accepted ? @"" : @"revision must be positive"),
+    @"mode" : @(effective.mode),
+    @"hasAnchor" : @(effective.hasAnchor),
+    @"anchorX" : @(effective.anchor.x),
+    @"anchorY" : @(effective.anchor.y),
+    @"anchorZ" : @(effective.anchor.z),
+    @"radius" : @(effective.radius),
+    @"azimuth" : @(effective.azimuth),
+    @"elevation" : @(effective.elevation),
+    @"orbitRadiansPerSecond" : @(effective.orbitRadiansPerSecond),
   });
 }
 
@@ -352,37 +383,41 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
 
 - (void)applyStoredPolicy {
   if (!_hasPolicy || _engine == nil) return;
-  NSString *reason = nil;
-  NSArray<NSString *> *warnings = nil;
-  const SKRenderPolicyOutcome outcome =
-      [_engine applyRenderPolicy:_requestedPolicy reason:&reason warnings:&warnings];
+  NSString* reason = nil;
+  NSArray<NSString*>* warnings = nil;
+  const SKRenderPolicyOutcome outcome = [_engine applyRenderPolicy:_requestedPolicy
+                                                            reason:&reason
+                                                          warnings:&warnings];
   [self emitPolicyForRevision:_policyRevision outcome:outcome reason:reason warnings:warnings];
 }
 
 /// Mirrors the Android adapter: applied, warning (fell back) or rejected (previous kept).
-- (void)emitPolicyForRevision:(NSInteger)revision outcome:(SKRenderPolicyOutcome)outcome
-                       reason:(NSString *)reason warnings:(NSArray<NSString *> *)warnings {
+- (void)emitPolicyForRevision:(NSInteger)revision
+                      outcome:(SKRenderPolicyOutcome)outcome
+                       reason:(NSString*)reason
+                     warnings:(NSArray<NSString*>*)warnings {
   if (self.policyEvent == nil || _engine == nil) return;
   const SKRenderPolicy effective = _engine.renderPolicy;
   const BOOL applied = outcome == SKRenderPolicyOutcomeApplied;
-  NSString *phase = applied ? (warnings.count > 0 ? kPolicyPhaseWarning : kPolicyPhaseApplied)
+  NSString* phase = applied ? (warnings.count > 0 ? kPolicyPhaseWarning : kPolicyPhaseApplied)
                             : kPolicyPhaseRejected;
-  NSString *code = applied ? @""
-      : outcome == SKRenderPolicyOutcomePreparationFailed ? kErrorPolicyPreparationFailed
-                                                          : kErrorInvalidPolicy;
-  NSString *message = applied ? [warnings componentsJoinedByString:@"; "] : reason;
+  NSString* code = applied ? @""
+                   : outcome == SKRenderPolicyOutcomePreparationFailed
+                       ? kErrorPolicyPreparationFailed
+                       : kErrorInvalidPolicy;
+  NSString* message = applied ? [warnings componentsJoinedByString:@"; "] : reason;
   self.policyEvent(@{
-    @"revision": @(revision),
-    @"phase": phase,
-    @"errorCode": code,
-    @"message": message ?: @"",
-    @"lodErrorPixels": @(effective.lodErrorPixels),
-    @"alphaThreshold": @(effective.alphaThreshold),
-    @"subpixelThreshold": @(effective.subpixelThreshold),
-    @"enableFrustumCulling": @(effective.enableFrustumCulling),
-    @"enableHiZOcclusion": @(effective.enableHiZOcclusion),
-    @"enableEarlyTermination": @(effective.enableEarlyTermination),
-    @"sortDepth": @(effective.sortDepth),
+    @"revision" : @(revision),
+    @"phase" : phase,
+    @"errorCode" : code,
+    @"message" : message ?: @"",
+    @"lodErrorPixels" : @(effective.lodErrorPixels),
+    @"alphaThreshold" : @(effective.alphaThreshold),
+    @"subpixelThreshold" : @(effective.subpixelThreshold),
+    @"enableFrustumCulling" : @(effective.enableFrustumCulling),
+    @"enableHiZOcclusion" : @(effective.enableHiZOcclusion),
+    @"enableEarlyTermination" : @(effective.enableEarlyTermination),
+    @"sortDepth" : @(effective.sortDepth),
   });
 }
 
@@ -390,19 +425,19 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
   if (self.capabilitiesEvent == nil || _engine == nil) return;
   const SKDeviceCapabilities caps = _engine.deviceCapabilities;
   self.capabilitiesEvent(@{
-    @"maxLodCapacitySplats": @(caps.maxLodCapacitySplats),
-    @"minResidencyCapacitySplats": @(caps.minResidencyCapacitySplats),
-    @"maxResidencyCapacitySplats": @(caps.maxResidencyCapacitySplats),
-    @"supportsHiZOcclusion": @(caps.supportsHiZOcclusion),
-    @"supportsSubgroups": @(caps.supportsSubgroups),
-    @"maxTextureDimension": @(caps.maxTextureDimension),
-    @"policyLodErrorPixels": @(caps.policy.lodErrorPixels),
-    @"policyAlphaThreshold": @(caps.policy.alphaThreshold),
-    @"policySubpixelThreshold": @(caps.policy.subpixelThreshold),
-    @"policyEnableFrustumCulling": @(caps.policy.enableFrustumCulling),
-    @"policyEnableHiZOcclusion": @(caps.policy.enableHiZOcclusion),
-    @"policyEnableEarlyTermination": @(caps.policy.enableEarlyTermination),
-    @"policySortDepth": @(caps.policy.sortDepth),
+    @"maxLodCapacitySplats" : @(caps.maxLodCapacitySplats),
+    @"minResidencyCapacitySplats" : @(caps.minResidencyCapacitySplats),
+    @"maxResidencyCapacitySplats" : @(caps.maxResidencyCapacitySplats),
+    @"supportsHiZOcclusion" : @(caps.supportsHiZOcclusion),
+    @"supportsSubgroups" : @(caps.supportsSubgroups),
+    @"maxTextureDimension" : @(caps.maxTextureDimension),
+    @"policyLodErrorPixels" : @(caps.policy.lodErrorPixels),
+    @"policyAlphaThreshold" : @(caps.policy.alphaThreshold),
+    @"policySubpixelThreshold" : @(caps.policy.subpixelThreshold),
+    @"policyEnableFrustumCulling" : @(caps.policy.enableFrustumCulling),
+    @"policyEnableHiZOcclusion" : @(caps.policy.enableHiZOcclusion),
+    @"policyEnableEarlyTermination" : @(caps.policy.enableEarlyTermination),
+    @"policySortDepth" : @(caps.policy.sortDepth),
   });
 }
 
@@ -424,11 +459,12 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
 }
 
 - (void)attachLayer {
-  SKSplatEngine *engine = _engine;
+  SKSplatEngine* engine = _engine;
   if (engine == nil || CGSizeEqualToSize(self.bounds.size, CGSizeZero)) return;
-  CAMetalLayer *layer = (CAMetalLayer *)self.layer;
+  CAMetalLayer* layer = (CAMetalLayer*)self.layer;
   CGFloat scale = self.window.screen.scale ?: UIScreen.mainScreen.scale;
-  CGSize size = CGSizeMake(round(self.bounds.size.width * scale), round(self.bounds.size.height * scale));
+  CGSize size =
+      CGSizeMake(round(self.bounds.size.width * scale), round(self.bounds.size.height * scale));
   layer.drawableSize = size;
   [engine setLayer:layer];
   [engine setDrawableSize:size];
@@ -436,7 +472,8 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
 
 - (void)startDisplayLink {
   if (self.displayLink != nil || _engine == nil) return;
-  CADisplayLink *link = [CADisplayLink displayLinkWithTarget:self.linkProxy selector:@selector(tick:)];
+  CADisplayLink* link = [CADisplayLink displayLinkWithTarget:self.linkProxy
+                                                    selector:@selector(tick:)];
   link.preferredFrameRateRange = FrameRateRange(self.maxFramesPerSecond);
   [link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
   self.displayLink = link;
@@ -496,15 +533,25 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
 
 // MARK: - Loading
 
-- (void)loadWorld:(NSString *)path requestId:(NSString *)requestId kind:(NSInteger)kind
-      maxShDegree:(NSInteger)maxShDegree sourceFrame:(nullable NSString *)sourceFrame
-      lodCapacity:(NSInteger)lodCapacity residencyCapacity:(NSInteger)residencyCapacity
-             lens:(SKLensSettings)lens {
-  if (![self validateRequestId:requestId path:path kind:kind maxShDegree:maxShDegree
+- (void)loadWorld:(NSString*)path
+            requestId:(NSString*)requestId
+                 kind:(NSInteger)kind
+          maxShDegree:(NSInteger)maxShDegree
+          sourceFrame:(nullable NSString*)sourceFrame
+          lodCapacity:(NSInteger)lodCapacity
+    residencyCapacity:(NSInteger)residencyCapacity
+                 lens:(SKLensSettings)lens {
+  if (![self validateRequestId:requestId
+                          path:path
+                          kind:kind
+                   maxShDegree:maxShDegree
                    sourceFrame:sourceFrame] ||
       ![SKSplatEngine acceptsLens:lens]) {
-    [self emitWorld:requestId phase:kWorldPhaseFailed count:0 code:kErrorInvalidRequest
-             message:@"invalid world request"];
+    [self emitWorld:requestId
+              phase:kWorldPhaseFailed
+              count:0
+               code:kErrorInvalidRequest
+            message:@"invalid world request"];
     return;
   }
 
@@ -513,20 +560,29 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
   self.requestId = [requestId copy];
   const uint64_t generation = _generation.load(std::memory_order_acquire);
 
-  SKSplatEngine *engine = [SKSplatEngine create];
+  SKSplatEngine* engine = [SKSplatEngine create];
   if (engine == nil) {
-    [self emitWorld:requestId phase:kWorldPhaseFailed count:0 code:kErrorGpuUnavailable
-             message:@"Metal is unavailable on this device"];
+    [self emitWorld:requestId
+              phase:kWorldPhaseFailed
+              count:0
+               code:kErrorGpuUnavailable
+            message:@"Metal is unavailable on this device"];
     return;
   }
   if (![engine setLens:lens]) {
-    [self emitWorld:requestId phase:kWorldPhaseFailed count:0 code:kErrorInvalidRequest
-             message:@"the engine refused the lens"];
+    [self emitWorld:requestId
+              phase:kWorldPhaseFailed
+              count:0
+               code:kErrorInvalidRequest
+            message:@"the engine refused the lens"];
     return;
   }
   if (![engine setSourceFrame:sourceFrame]) {
-    [self emitWorld:requestId phase:kWorldPhaseFailed count:0 code:kErrorInvalidRequest
-             message:@"the engine refused the source frame"];
+    [self emitWorld:requestId
+              phase:kWorldPhaseFailed
+              count:0
+               code:kErrorInvalidRequest
+            message:@"the engine refused the source frame"];
     return;
   }
   _engine = engine;
@@ -549,9 +605,9 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
   [self attachLayer];
   if (self.isAttached) [self startDisplayLink];
 
-  __weak SplatKitRNView *weakSelf = self;
-  engine.eventHandler = ^(SKSplatEvent event, NSString *message, uint32_t count) {
-    SplatKitRNView *view = weakSelf;
+  __weak SplatKitRNView* weakSelf = self;
+  engine.eventHandler = ^(SKSplatEvent event, NSString* message, uint32_t count) {
+    SplatKitRNView* view = weakSelf;
     if (view == nil) return;
     void (^deliver)(void) = ^{
       if (generation != view->_generation.load(std::memory_order_acquire)) return;
@@ -559,15 +615,17 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
     };
     // Upload readiness is emitted on the render thread before drawing the first frame.
     // Apply the pending camera there, so no frame escapes with the default framing.
-    if (NSThread.isMainThread) deliver();
-    else dispatch_async(dispatch_get_main_queue(), deliver);
+    if (NSThread.isMainThread)
+      deliver();
+    else
+      dispatch_async(dispatch_get_main_queue(), deliver);
   };
 
   // Decode off the render thread; the next frame uploads. The serial queue bounds
   // concurrent decodes to one and the generation gate skips superseded work. A tileset
   // reads only its index here; the engine streams the tiles within the residency budget.
   dispatch_async(_loaderQueue, ^{
-    SplatKitRNView *view = weakSelf;
+    SplatKitRNView* view = weakSelf;
     if (view == nil) return;
     if (generation != view->_generation.load(std::memory_order_acquire)) return;
     if (kind == kWorldKindTileset) {
@@ -581,14 +639,16 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
   if (self.colliderPath.length > 0) [self enqueueColliderOnGeneration:generation];
 }
 
-- (void)loadCollider:(NSString *)path requestId:(NSString *)requestId {
+- (void)loadCollider:(NSString*)path requestId:(NSString*)requestId {
   if (requestId.length == 0 || path.length == 0) {
     self.colliderPath = nil;
     self.colliderRequestId = nil;
     return;
   }
   if (![self isLocalPath:path]) {
-    [self emitCollider:requestId phase:kColliderPhaseFailed code:kErrorInvalidRequest
+    [self emitCollider:requestId
+                 phase:kColliderPhaseFailed
+                  code:kErrorInvalidRequest
                message:@"invalid collider request"];
     return;
   }
@@ -599,27 +659,31 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
 }
 
 - (void)enqueueColliderOnGeneration:(uint64_t)generation {
-  SKSplatEngine *engine = _engine;
-  NSString *path = self.colliderPath;
+  SKSplatEngine* engine = _engine;
+  NSString* path = self.colliderPath;
   if (engine == nil || path.length == 0) return;
-  __weak SplatKitRNView *weakSelf = self;
+  __weak SplatKitRNView* weakSelf = self;
   dispatch_async(_loaderQueue, ^{
-    SplatKitRNView *view = weakSelf;
+    SplatKitRNView* view = weakSelf;
     if (view == nil) return;
     if (generation != view->_generation.load(std::memory_order_acquire)) return;
     [engine loadColliderFile:path];
   });
 }
 
-- (BOOL)isLocalPath:(NSString *)path {
+- (BOOL)isLocalPath:(NSString*)path {
   return [path hasPrefix:@"/"] && ![path hasPrefix:@"//"] && ![path isEqualToString:@"/"] &&
-      [path rangeOfString:@"\0"].location == NSNotFound;
+         [path rangeOfString:@"\0"].location == NSNotFound;
 }
 
-- (BOOL)validateRequestId:(NSString *)requestId path:(NSString *)path kind:(NSInteger)kind
-                maxShDegree:(NSInteger)maxShDegree sourceFrame:(nullable NSString *)sourceFrame {
-  if ([requestId stringByTrimmingCharactersInSet:
-      NSCharacterSet.whitespaceAndNewlineCharacterSet].length == 0) return NO;
+- (BOOL)validateRequestId:(NSString*)requestId
+                     path:(NSString*)path
+                     kind:(NSInteger)kind
+              maxShDegree:(NSInteger)maxShDegree
+              sourceFrame:(nullable NSString*)sourceFrame {
+  if ([requestId stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]
+          .length == 0)
+    return NO;
   if (![self isLocalPath:path]) return NO;
   if (kind != kWorldKindFile && kind != kWorldKindTileset) return NO;
   if (maxShDegree < 0 || maxShDegree > kMaxShDegree) return NO;
@@ -629,12 +693,16 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
 
 // MARK: - Events and stats
 
-- (void)deliverWorldEvent:(SKSplatEvent)event message:(NSString *)message count:(uint32_t)count
-    requestId:(NSString *)requestId {
+- (void)deliverWorldEvent:(SKSplatEvent)event
+                  message:(NSString*)message
+                    count:(uint32_t)count
+                requestId:(NSString*)requestId {
   if (event == SKSplatEventColliderReady || event == SKSplatEventColliderFailed) {
     const BOOL ready = event == SKSplatEventColliderReady;
-    [self emitCollider:self.colliderRequestId phase:ready ? kColliderPhaseReady : kColliderPhaseFailed
-                  code:ready ? @"" : kErrorColliderLoadFailed message:message];
+    [self emitCollider:self.colliderRequestId
+                 phase:ready ? kColliderPhaseReady : kColliderPhaseFailed
+                  code:ready ? @"" : kErrorColliderLoadFailed
+               message:message];
     return;
   }
   if (event == SKSplatEventWorldReady) {
@@ -650,29 +718,51 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
     [self applyStoredCamera];
   }
   if (self.worldEvent == nil) return;
-  NSString *phase = event == SKSplatEventWorldReady ? kWorldPhaseUploaded
-      : event == SKSplatEventWorldFrameReady ? kWorldPhaseFrameReady : kWorldPhaseFailed;
-  NSString *code = event == SKSplatEventGpuFailed ? kErrorGpuFailed : event == SKSplatEventWorldFailed ? kErrorWorldLoadFailed : @"";
-  self.worldEvent(@{@"requestId": requestId, @"phase": phase, @"loadedSplats": @(count),
-                    @"errorCode": code, @"message": message ?: @""});
+  NSString* phase = event == SKSplatEventWorldReady        ? kWorldPhaseUploaded
+                    : event == SKSplatEventWorldFrameReady ? kWorldPhaseFrameReady
+                                                           : kWorldPhaseFailed;
+  NSString* code = event == SKSplatEventGpuFailed     ? kErrorGpuFailed
+                   : event == SKSplatEventWorldFailed ? kErrorWorldLoadFailed
+                                                      : @"";
+  self.worldEvent(@{
+    @"requestId" : requestId,
+    @"phase" : phase,
+    @"loadedSplats" : @(count),
+    @"errorCode" : code,
+    @"message" : message ?: @""
+  });
 }
 
-- (void)emitCollider:(NSString *)requestId phase:(NSString *)phase code:(NSString *)code
-             message:(NSString *)message {
+- (void)emitCollider:(NSString*)requestId
+               phase:(NSString*)phase
+                code:(NSString*)code
+             message:(NSString*)message {
   if (self.colliderEvent == nil) return;
-  self.colliderEvent(@{@"requestId": requestId ?: @"", @"phase": phase, @"errorCode": code,
-                       @"message": message ?: @""});
+  self.colliderEvent(@{
+    @"requestId" : requestId ?: @"",
+    @"phase" : phase,
+    @"errorCode" : code,
+    @"message" : message ?: @""
+  });
 }
 
-- (void)emitWorld:(NSString *)requestId phase:(NSString *)phase count:(uint32_t)count
-    code:(NSString *)code message:(NSString *)message {
+- (void)emitWorld:(NSString*)requestId
+            phase:(NSString*)phase
+            count:(uint32_t)count
+             code:(NSString*)code
+          message:(NSString*)message {
   if (self.worldEvent == nil) return;
-  self.worldEvent(@{@"requestId": requestId ?: @"", @"phase": phase, @"loadedSplats": @(count),
-                    @"errorCode": code, @"message": message ?: @""});
+  self.worldEvent(@{
+    @"requestId" : requestId ?: @"",
+    @"phase" : phase,
+    @"loadedSplats" : @(count),
+    @"errorCode" : code,
+    @"message" : message ?: @""
+  });
 }
 
-- (void)draw:(CADisplayLink *)link {
-  SKSplatEngine *engine = _engine;
+- (void)draw:(CADisplayLink*)link {
+  SKSplatEngine* engine = _engine;
   if (engine == nil) return;
   [engine render:(int64_t)(link.timestamp * 1000000000.0)];
   const CFTimeInterval now = CACurrentMediaTime();
@@ -683,19 +773,30 @@ static CAFrameRateRange FrameRateRange(CGFloat maxFramesPerSecond) {
     if (!_hasLastPose || memcmp(&pose, &_lastPose, sizeof(pose)) != 0) {
       _lastPose = pose;
       _hasLastPose = YES;
-      self.cameraPoseEvent(@{@"x": @(pose.x), @"y": @(pose.y), @"z": @(pose.z),
-                             @"yaw": @(pose.yaw), @"pitch": @(pose.pitch)});
+      self.cameraPoseEvent(@{
+        @"x" : @(pose.x),
+        @"y" : @(pose.y),
+        @"z" : @(pose.z),
+        @"yaw" : @(pose.yaw),
+        @"pitch" : @(pose.pitch)
+      });
     }
   }
   if (self.statsEvent == nil) return;
   if (now - self.lastStatsAt < kStatsInterval) return;
   self.lastStatsAt = now;
   SKSplatStats stats = engine.stats;
-  self.statsEvent(@{@"requestId": self.requestId ?: @"", @"loadedSplats": @(stats.splatCount),
-                    @"drawnSplats": @(stats.drawnSplatCount), @"frameMillis": @(stats.frameMillis),
-                    @"frameTimingAvailable": @(stats.frameMillis > 0), @"gpuMillis": @(stats.gpuMillis),
-                    @"gpuTimingAvailable": @(stats.gpuMillis > 0), @"sortMillis": @(stats.sortMillis),
-                    @"sortTimingAvailable": @(stats.sortMillis > 0)});
+  self.statsEvent(@{
+    @"requestId" : self.requestId ?: @"",
+    @"loadedSplats" : @(stats.splatCount),
+    @"drawnSplats" : @(stats.drawnSplatCount),
+    @"frameMillis" : @(stats.frameMillis),
+    @"frameTimingAvailable" : @(stats.frameMillis > 0),
+    @"gpuMillis" : @(stats.gpuMillis),
+    @"gpuTimingAvailable" : @(stats.gpuMillis > 0),
+    @"sortMillis" : @(stats.sortMillis),
+    @"sortTimingAvailable" : @(stats.sortMillis > 0)
+  });
 }
 
 @end
