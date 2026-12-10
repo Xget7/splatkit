@@ -66,8 +66,9 @@ class SplatRenderer {
     return true;
   }
 
-  // Bytes the process can still allocate before the system ends it, GPU memory included, or
-  // nothing where the platform does not say; loads that would pass it fail instead. Any thread.
+  // Bytes the platform estimates the process can still allocate before the system ends it, GPU
+  // memory included, or nothing where it does not say; loads that would pass it fail instead.
+  // Any thread.
   virtual std::optional<std::uint64_t> availableMemory() const { return std::nullopt; }
   // GPU bytes a world of this cost takes on this backend, counted against availableMemory.
   // Any thread.

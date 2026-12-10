@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 
 #include <android/native_window.h>
 #include <vulkan/vulkan.h>
@@ -44,6 +45,9 @@ class VulkanSplatRenderer final : public VulkanRenderer {
   void setVsync(bool vsync) override;
 
   DeviceCapabilities deviceCapabilities() const override;
+  // Android ends an app when memory runs out, as iOS does, but reports no limit per app: this
+  // is the system's MemAvailable, which leaves out what ending cached apps would free.
+  std::optional<std::uint64_t> availableMemory() const override;
   std::uint64_t gpuBytes(const splat::LoadCost& cost) const override;
   bool applyRenderPolicy(const RenderPolicy& policy, std::string* reason) override;
 
