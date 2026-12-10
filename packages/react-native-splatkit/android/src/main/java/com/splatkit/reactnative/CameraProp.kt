@@ -1,3 +1,6 @@
+// Named after the prop it parses, like PolicyProp.kt.
+@file:Suppress("MatchingDeclarationName")
+
 package com.splatkit.reactnative
 
 import com.facebook.react.bridge.ReadableMap

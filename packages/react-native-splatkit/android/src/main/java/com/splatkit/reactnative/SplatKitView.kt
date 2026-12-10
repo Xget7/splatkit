@@ -26,6 +26,7 @@ private const val MIN_RENDER_SCALE = 0.1
 private const val MAX_RENDER_SCALE = 2.0
 private const val MAX_SH_DEGREE = 3
 private const val MAX_CULL_MARGIN_DEGREES = 80.0
+private const val MILLIS_PER_SECOND = 1000.0
 
 internal class SplatKitEvent(
     surfaceId: Int,
@@ -151,7 +152,7 @@ class SplatKitView(private val reactContext: ThemedReactContext) :
         require(seconds.isFinite() && seconds >= 0) {
             "cameraPoseInterval must be finite and not negative"
         }
-        cameraPoseIntervalMillis = (seconds * 1000).toLong()
+        cameraPoseIntervalMillis = (seconds * MILLIS_PER_SECOND).toLong()
         navigationChanged = true
     }
 
@@ -173,6 +174,8 @@ class SplatKitView(private val reactContext: ThemedReactContext) :
             it.toFloat().isFinite()
     }
 
+    // The arguments of the Fabric lookAt command, checked as doubles before narrowing.
+    @Suppress("LongParameterList")
     fun lookAt(
         x: Double,
         y: Double,
@@ -535,9 +538,11 @@ class SplatKitView(private val reactContext: ThemedReactContext) :
         nativeView = null
     }
 
+    private val shouldRun get() = !dropped && isAttachedToWindow && hostResumed && !paused
+
     private fun updateRunning() {
         main.removeCallbacks(statsTick)
-        if (!dropped && isAttachedToWindow && hostResumed && !paused) {
+        if (shouldRun) {
             nativeView?.resume()
             if (nativeView != null) main.postDelayed(statsTick, STATS_INTERVAL_MILLIS)
         } else {
@@ -547,7 +552,7 @@ class SplatKitView(private val reactContext: ThemedReactContext) :
 
     private val statsTick = object : Runnable {
         override fun run() {
-            if (dropped || !isAttachedToWindow || !hostResumed || paused) return
+            if (!shouldRun) return
             val view = nativeView ?: return
             val world = request ?: return
             if (session.sample(SystemClock.uptimeMillis())) {

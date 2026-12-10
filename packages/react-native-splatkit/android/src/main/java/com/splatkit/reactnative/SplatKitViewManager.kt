@@ -13,12 +13,24 @@ private fun ReadableMap.lensField(key: String): Float? =
     if (hasKey(key) && !isNull(key)) getDouble(key).takeIf { it != 0.0 }?.toFloat() else null
 
 // Codegen sends an absent frame as empty or leaves it out; either keeps each file's own frame.
-private fun ReadableMap.sourceFrame(): String? = if (hasKey("sourceFrame") &&
-    !isNull("sourceFrame")
-) {
-    getString("sourceFrame")?.ifEmpty { null }
-} else {
-    null
+private fun ReadableMap.sourceFrame(): String? =
+    if (hasKey("sourceFrame") && !isNull("sourceFrame")) {
+        getString("sourceFrame")?.ifEmpty { null }
+    } else {
+        null
+    }
+
+/**
+ * Runs [apply] on a prop from JS and hands a malformed one to [reject] instead of crashing the
+ * host. ReadableMap getters and the prop parsers throw several RuntimeException subtypes.
+ */
+@Suppress("TooGenericExceptionCaught")
+private inline fun parseProp(fallback: String, reject: (String) -> Unit, apply: () -> Unit) {
+    try {
+        apply()
+    } catch (error: RuntimeException) {
+        reject(error.message ?: fallback)
+    }
 }
 
 class SplatKitViewManager :
@@ -36,31 +48,27 @@ class SplatKitViewManager :
             view.setWorld(null)
             return
         }
-        try {
+        parseProp("Malformed world request", view::invalidRequest) {
             // Optional on the wire: a request written before tilesets is a file.
-            val kind = if (value.hasKey("kind") &&
-                !value.isNull("kind")
-            ) {
+            val kind = if (value.hasKey("kind") && !value.isNull("kind")) {
                 value.int32("kind")
             } else {
                 WorldKind.FILE
             }
             view.setWorld(
                 WorldRequest(
-                    value.getString("requestId") ?: "", value.getString("filePath") ?: "", kind,
-                    value.int32(
-                        "maxShDegree"
-                    ),
-                    value.int32("lodCapacitySplats"), value.int32("residencyCapacitySplats"),
-                    value.lensField(
-                        "fieldOfViewDegrees"
-                    ),
-                    value.lensField("nearPlane"), value.lensField("farPlane"),
+                    value.getString("requestId") ?: "",
+                    value.getString("filePath") ?: "",
+                    kind,
+                    value.int32("maxShDegree"),
+                    value.int32("lodCapacitySplats"),
+                    value.int32("residencyCapacitySplats"),
+                    value.lensField("fieldOfViewDegrees"),
+                    value.lensField("nearPlane"),
+                    value.lensField("farPlane"),
                     value.sourceFrame()
                 )
             )
-        } catch (error: RuntimeException) {
-            view.invalidRequest(error.message ?: "Malformed world request")
         }
     }
     override fun setLinearBlending(view: SplatKitView, value: Boolean) =
@@ -81,15 +89,13 @@ class SplatKitViewManager :
             view.setCollider(null)
             return
         }
-        try {
+        parseProp("Malformed collider request", view::invalidCollider) {
             view.setCollider(
                 ColliderRequest(
                     value.getString("requestId") ?: "",
                     value.getString("filePath") ?: ""
                 )
             )
-        } catch (error: RuntimeException) {
-            view.invalidCollider(error.message ?: "Malformed collider request")
         }
     }
     override fun setCharacter(view: SplatKitView, value: ReadableMap?) {
@@ -97,7 +103,7 @@ class SplatKitViewManager :
             view.setCharacter(null)
             return
         }
-        try {
+        parseProp("", { _ -> view.setCharacter(null) }) {
             view.setCharacter(
                 CharacterSettings(
                     value.getDouble("eyeHeight").toFloat(),
@@ -105,8 +111,6 @@ class SplatKitViewManager :
                     value.getDouble("stepHeight").toFloat()
                 )
             )
-        } catch (error: RuntimeException) {
-            view.setCharacter(null)
         }
     }
     override fun setWalkVelocity(view: SplatKitView, forward: Double, right: Double) =
@@ -151,22 +155,18 @@ class SplatKitViewManager :
             view.setPolicy(null)
             return
         }
-        try {
+        parseProp("Malformed policy", { view.invalidPolicy(policyPropRevision(value), it) }) {
             view.setPolicy(parsePolicyProp(value))
-        } catch (error: RuntimeException) {
-            view.invalidPolicy(policyPropRevision(value), error.message ?: "Malformed policy")
         }
     }
     override fun setCamera(view: SplatKitView, value: ReadableMap?) {
         // Fabric may omit or clear the prop during a later update; neither resets the camera.
         if (value == null) return
-        try {
+        parseProp(
+            "Malformed camera request",
+            { view.invalidCamera(cameraPropRevision(value), it) }
+        ) {
             parseCameraProp(value)?.let(view::setCamera)
-        } catch (error: RuntimeException) {
-            view.invalidCamera(
-                cameraPropRevision(value),
-                error.message ?: "Malformed camera request"
-            )
         }
     }
 
