@@ -24,6 +24,12 @@ target_include_directories(splatkit_vulkan_camera_projection_test PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../../splatkit-engine/include)
 target_compile_options(splatkit_vulkan_camera_projection_test PRIVATE -Wall -Wextra -Werror)
 
+# No GPU; also compiled and executed directly on the CI host.
+add_executable(splatkit_vulkan_system_memory_test rendering/vulkan/device/SystemMemoryTest.cpp
+  ${vulkan_source_dir}/device/SystemMemory.cpp)
+target_include_directories(splatkit_vulkan_system_memory_test PRIVATE ${SPLATKIT_ANDROID_CPP_DIR})
+target_compile_options(splatkit_vulkan_system_memory_test PRIVATE -Wall -Wextra -Werror)
+
 add_executable(splatkit_vulkan_context_test rendering/vulkan/device/VulkanContextTest.cpp)
 target_link_libraries(splatkit_vulkan_context_test PRIVATE splatkit_vulkan_test_support)
 add_executable(splatkit_vulkan_pipeline_cache_test
@@ -71,6 +77,7 @@ target_link_libraries(splatkit_vulkan_public_test PRIVATE splatkit_vulkan)
 add_custom_target(splatkit_android_tests DEPENDS
   splatkit_vulkan_public_test
   splatkit_vulkan_camera_projection_test
+  splatkit_vulkan_system_memory_test
   splatkit_vulkan_context_test
   splatkit_vulkan_pipeline_cache_test
   splatkit_vulkan_buffer_test

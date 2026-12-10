@@ -55,6 +55,7 @@ add_library(splatkit_vulkan STATIC
   rendering/vulkan/presentation/VulkanFrameLoop.cpp
   rendering/vulkan/device/VulkanBuffer.cpp
   rendering/vulkan/device/VulkanPipelineCache.cpp
+  rendering/vulkan/device/SystemMemory.cpp
   rendering/vulkan/world/VulkanWorld.cpp
   rendering/vulkan/raster/VulkanSplatPipeline.cpp
   rendering/vulkan/cull/VulkanVisibilityPass.cpp

@@ -4,6 +4,18 @@ Notable changes to the SplatKit Android SDK, the shared C++ engine and this repo
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); alphas may break APIs.
 iOS changes are in the [iOS changelog](packages/splatkit-ios/distribution/CHANGELOG.md) and React Native changes in the [React Native changelog](packages/react-native-splatkit/CHANGELOG.md).
 
+## [Unreleased]
+
+### Changed
+
+- Android measures a load against the system's `MemAvailable`, which leaves out what ending background apps would free, so a world that loaded only by pushing them out now fails.
+- The Vulkan renderer counts its draw and sort buffers in both frame slots when it sizes a load, 118 bytes per drawable splat where the shared estimate counted Metal's 52.
+
+### Fixed
+
+- Android refuses a world that does not fit in memory before decoding it, as iOS does, and fails the load with what it needs and what is free; the system ended the app partway through the load before.
+  A hierarchy built for a budget of 0 that does not fit loads the world flat instead.
+
 ## [0.1.0-beta.5] - 2026-12-10
 
 ### Changed

@@ -21,8 +21,9 @@ Read the changelog of the version you install: [Android and engine](https://gith
 2. Worlds are prepared on a computer, see [Preparing a world](#preparing-a-world).
    Pick the format by size: `.spz` up to a few million splats, `.lodsplat` for several million, a tileset for a scene larger than phone memory.
    A 12M splat SPZ needs about 4.6 GB to load on an iPhone 17 Pro; the same scene as a `.lodsplat` at SH degree 1 loads in about 4 seconds and peaks near 2.7 GB.
-3. iOS refuses a world that will not fit in memory before decoding it and reports the failure.
-   Android has no such check, so the system can kill the app; prepare large worlds as `.lodsplat` or tiles.
+3. A world that will not fit in memory fails to load before it is decoded, with a message that says what it needs and what is free; prepare large worlds as `.lodsplat` or tiles.
+   A hierarchy built for a budget of 0 that does not fit loads the world flat instead.
+   Android measures against the system's available memory, which leaves out what ending background apps would free, so it can refuse a world that would have loaded by pushing them out.
 4. Loading is asynchronous and reports twice: uploaded (`worldReady`), then the first finished GPU frame (`worldFrameReady`).
    Hide the loading UI and start camera motion on the second.
    Keep the view attached and resumed while it loads.

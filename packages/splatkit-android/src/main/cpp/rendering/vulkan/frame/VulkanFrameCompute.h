@@ -25,6 +25,11 @@ class VulkanFrameCompute {
  public:
   // Most splats one frame can keep, which bounds the visibility output and the sort.
   static constexpr uint32_t kMaxVisible = VulkanVisibilityPass::kMaxCapacity;
+  // GPU bytes kept for each splat a frame may draw, as the memory guard counts them: the
+  // visibility pass's and the sort's buffers in each frame slot, and the selection's index once.
+  static constexpr uint64_t kBytesPerDrawSplat =
+      kFramesInFlight * (VulkanVisibilityPass::kBytesPerSplat + VulkanRadixSort::kBytesPerElement) +
+      sizeof(uint32_t);
   // True when the device can run the GPU visibility and sort path.
   static bool supported(const VulkanContext& ctx);
 

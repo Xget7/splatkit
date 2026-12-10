@@ -14,6 +14,7 @@
 #include "rendering/vulkan/layout/VulkanShaderTypes.h"
 #include "rendering/vulkan/layout/VulkanSortKeys.h"
 #include "splat/core/Result.h"
+#include "splatkit/rendering/GpuLayout.h"
 
 namespace splatkit {
 
@@ -141,6 +142,9 @@ class VulkanVisibilityPass {
 
   static constexpr uint32_t kWorkgroupSize = 128;
   static constexpr uint32_t kMaxCapacity = 4'000'000;
+  // Device bytes reserve keeps in each frame slot per splat of capacity: the projected record,
+  // the visibility value and the depth key.
+  static constexpr VkDeviceSize kBytesPerSplat = sizeof(ProjectedSplat) + 2 * sizeof(uint32_t);
   static constexpr uint32_t kOverflow = 1u;
   static constexpr uint32_t kInvalidIndex = 2u;
   static constexpr uint32_t kInvalidCount = 4u;

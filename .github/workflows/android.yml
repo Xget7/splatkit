@@ -92,6 +92,15 @@ jobs:
             packages/splatkit-android/tests/rendering/vulkan/presentation/SurfaceSizeWaitTest.cpp \
             -o build/native-contracts/surface-size-wait
           build/native-contracts/surface-size-wait
+      - name: Check system memory reading on host
+        run: |
+          mkdir -p build/native-contracts
+          c++ -std=c++17 -Wall -Wextra -Wpedantic -Werror \
+            -I packages/splatkit-android/src/main/cpp \
+            packages/splatkit-android/tests/rendering/vulkan/device/SystemMemoryTest.cpp \
+            packages/splatkit-android/src/main/cpp/rendering/vulkan/device/SystemMemory.cpp \
+            -o build/native-contracts/system-memory
+          build/native-contracts/system-memory
       - name: Check camera projection on host
         run: |
           mkdir -p build/native-contracts
