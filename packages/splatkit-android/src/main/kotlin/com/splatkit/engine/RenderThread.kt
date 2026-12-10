@@ -292,7 +292,7 @@ internal class RenderThread(cacheDir: String) {
                     block(it)
                 }
             }
-        } catch (e: RejectedExecutionException) {
+        } catch (ignored: RejectedExecutionException) {
             Log.w(TAG, "load after release ignored")
         }
     }
@@ -317,8 +317,8 @@ internal class RenderThread(cacheDir: String) {
         // The framework calls surfaceDestroyed on the UI thread; a render thread stuck in
         // the driver must not turn into an ANR. Frame waits are bounded, so this is the
         // last line of defence and is logged loudly.
-        if (!done.await(5, TimeUnit.SECONDS)) {
-            Log.e(TAG, "render thread did not respond within 5 s")
+        if (!done.await(BLOCKING_CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+            Log.e(TAG, "render thread did not respond within $BLOCKING_CALL_TIMEOUT_SECONDS s")
         }
     }
 
@@ -330,5 +330,6 @@ internal class RenderThread(cacheDir: String) {
 
     private companion object {
         const val TAG = "SplatKit"
+        const val BLOCKING_CALL_TIMEOUT_SECONDS = 5L
     }
 }

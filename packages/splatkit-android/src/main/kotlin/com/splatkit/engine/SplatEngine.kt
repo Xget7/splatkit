@@ -129,7 +129,7 @@ internal class SplatEngine(cacheDir: String) {
     fun cameraPose(): CameraPose? = synchronized(this) {
         if (handle == 0L) return null
         nativeCameraPose(handle, poseScratch)
-        CameraPose(poseScratch[0], poseScratch[1], poseScratch[2], poseScratch[3], poseScratch[4])
+        decodeCameraPose(poseScratch)
     }
 
     /** Applies and snapshots one complete camera request on the render thread. */
@@ -141,14 +141,7 @@ internal class SplatEngine(cacheDir: String) {
                 "SplatKit engine is unavailable"
             )
         }
-        cameraScratch[0] = request.mode.wire.toDouble()
-        cameraScratch[1] = request.anchor.x.toDouble()
-        cameraScratch[2] = request.anchor.y.toDouble()
-        cameraScratch[3] = request.anchor.z.toDouble()
-        cameraScratch[4] = request.radius.toDouble()
-        cameraScratch[5] = request.azimuth.toDouble()
-        cameraScratch[6] = request.elevation.toDouble()
-        cameraScratch[7] = request.orbitRadiansPerSecond.toDouble()
+        encodeCameraRequest(request, cameraScratch)
         val error = nativeApplyCameraRequest(handle, cameraScratch, cameraResultScratch)
         val effective = decodeCameraState(cameraResultScratch, 1)
         return CameraResolution(effective, cameraResultScratch[0] != 0.0, error)
@@ -267,6 +260,8 @@ internal class SplatEngine(cacheDir: String) {
     private external fun nativeLoadTiledWorldFile(handle: Long, path: String)
     private external fun nativeLoadColliderFile(handle: Long, path: String)
     private external fun nativeSetSourceFrame(handle: Long, letters: String?): Boolean
+
+    @Suppress("LongParameterList") // JNI takes primitives.
     private external fun nativeSetCameraPose(
         handle: Long,
         x: Float,
@@ -275,6 +270,8 @@ internal class SplatEngine(cacheDir: String) {
         yaw: Float,
         pitch: Float
     )
+
+    @Suppress("LongParameterList") // JNI takes primitives.
     private external fun nativeSetCameraLookAt(
         handle: Long,
         fromX: Float,
@@ -316,6 +313,8 @@ internal class SplatEngine(cacheDir: String) {
         bodyRadius: Float,
         stepHeight: Float
     ): Boolean
+
+    @Suppress("LongParameterList") // JNI takes primitives.
     private external fun nativeSetLens(
         handle: Long,
         hasFieldOfView: Boolean,
@@ -373,16 +372,30 @@ internal class SplatEngine(cacheDir: String) {
             0f
         )
 
+        @Suppress("MagicNumber") // positions in the layout JniConversions.h documents
+        fun decodeCameraPose(values: FloatArray) =
+            CameraPose(values[0], values[1], values[2], values[3], values[4])
+
+        @Suppress("MagicNumber") // positions in the layout JniConversions.h documents
+        fun encodeCameraRequest(request: CameraRequest, out: DoubleArray) {
+            out[0] = request.mode.wire.toDouble()
+            out[1] = request.anchor.x.toDouble()
+            out[2] = request.anchor.y.toDouble()
+            out[3] = request.anchor.z.toDouble()
+            out[4] = request.radius.toDouble()
+            out[5] = request.azimuth.toDouble()
+            out[6] = request.elevation.toDouble()
+            out[7] = request.orbitRadiansPerSecond.toDouble()
+        }
+
+        @Suppress("MagicNumber") // positions in the layout JniConversions.h documents
         fun decodeCameraState(values: DoubleArray, offset: Int) = CameraState(
             mode = CameraMode.fromWire(values[offset].toInt()) ?: CameraMode.FIRST_PERSON,
             hasAnchor = values[offset + 8] != 0.0,
             anchor = WorldPoint(
                 values[offset + 1].toFloat(),
                 values[offset + 2].toFloat(),
-                values[
-                    offset +
-                        3
-                ].toFloat()
+                values[offset + 3].toFloat()
             ),
             radius = values[offset + 4].toFloat(),
             azimuth = values[offset + 5].toFloat(),

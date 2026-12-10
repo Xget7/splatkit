@@ -39,6 +39,7 @@ class SplatStats {
 internal const val SPLAT_STATS_FLOATS = 9
 
 /** Mirrors nativeStats: timings, the loaded count and two flags, then the drawn count and the world's harmonics degree. */
+@Suppress("MagicNumber") // positions in the layout JniConversions.h documents
 internal fun decodeSplatStats(values: FloatArray, into: SplatStats): SplatStats {
     require(values.size >= SPLAT_STATS_FLOATS) { "Stats payload needs $SPLAT_STATS_FLOATS floats" }
     into.fps = values[0]

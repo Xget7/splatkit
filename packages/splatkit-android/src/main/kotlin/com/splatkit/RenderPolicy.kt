@@ -14,11 +14,14 @@ enum class SortDepth(val wire: Int) {
     }
 }
 
+/** One step of 8-bit alpha. */
+private const val ALPHA_STEP = 1f / 255f
+
 /** Renderer policy values. See the C++ RenderPolicy for the field meanings. */
 data class RenderPolicy(
     val lodErrorPixels: Float = 1f,
     val lodSplatLimit: Int = 0,
-    val alphaThreshold: Float = 1f / 255f,
+    val alphaThreshold: Float = ALPHA_STEP,
     val subpixelThreshold: Float = 1f,
     val enableFrustumCulling: Boolean = true,
     val enableHiZOcclusion: Boolean = false,
@@ -101,6 +104,7 @@ fun renderPolicyError(policy: RenderPolicy): String? {
 }
 
 /** Fills out[offset..offset+7] with the JNI policy layout. */
+@Suppress("MagicNumber") // positions in the layout JniConversions.h documents
 fun encodeRenderPolicy(policy: RenderPolicy, out: DoubleArray, offset: Int = 0) {
     out[offset] = policy.lodErrorPixels.toDouble()
     out[offset + 1] = policy.alphaThreshold.toDouble()
@@ -112,6 +116,7 @@ fun encodeRenderPolicy(policy: RenderPolicy, out: DoubleArray, offset: Int = 0) 
     out[offset + 7] = policy.lodSplatLimit.toDouble()
 }
 
+@Suppress("MagicNumber") // positions in the layout JniConversions.h documents
 fun decodeRenderPolicy(source: DoubleArray, offset: Int = 0): RenderPolicy = RenderPolicy(
     lodErrorPixels = source[offset].toFloat(),
     alphaThreshold = source[offset + 1].toFloat(),
@@ -142,6 +147,7 @@ fun decodeRenderPolicyResolution(
 }
 
 /** Decodes the [CAPABILITY_FIELDS] JNI array: limits, flags, policy support, fallback. */
+@Suppress("MagicNumber") // positions in the layout JniConversions.h documents
 fun decodeDeviceCapabilities(source: DoubleArray, offset: Int = 0): DeviceCapabilities =
     DeviceCapabilities(
         limits = SplatLimits(

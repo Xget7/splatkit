@@ -9,6 +9,10 @@ import com.splatkit.SplatStats
 import com.splatkit.SplatSurfaceView
 import java.util.Locale
 
+private const val REFRESH_MILLIS = 250L
+private const val TEXT_SIZE_SP = 12f
+private const val PADDING_DP = 8
+
 /**
  * A small monospace overlay with the GPU, frame rate, sort time and splat count.
  * Attach it to a [SplatSurfaceView] and it polls the stats four times a second.
@@ -22,16 +26,16 @@ class SplatHudView @JvmOverloads constructor(context: Context, attrs: AttributeS
     private val tick = object : Runnable {
         override fun run() {
             refresh()
-            postDelayed(this, 250)
+            postDelayed(this, REFRESH_MILLIS)
         }
     }
 
     init {
         typeface = Typeface.MONOSPACE
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SIZE_SP)
         setTextColor(0xFFFFFFFF.toInt())
         setBackgroundColor(0x80000000.toInt())
-        val pad = (8 * resources.displayMetrics.density).toInt()
+        val pad = (PADDING_DP * resources.displayMetrics.density).toInt()
         setPadding(pad, pad, pad, pad)
     }
 
