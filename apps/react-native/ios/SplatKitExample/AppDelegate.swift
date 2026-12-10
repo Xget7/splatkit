@@ -5,7 +5,8 @@ import ReactAppDependencyProvider
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
-  var reactNativeDelegate: ReactNativeDelegate?
+  // The app owns the delegate the React Native factory reads.
+  var reactNativeDelegate: ReactNativeDelegate? // swiftlint:disable:this weak_delegate
   var reactNativeFactory: RCTReactNativeFactory?
 
   func application(
@@ -33,7 +34,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     options connectionOptions: UIScene.ConnectionOptions
   ) {
     guard let windowScene = scene as? UIWindowScene,
-          let factory = (UIApplication.shared.delegate as? AppDelegate)?.reactNativeFactory else { return }
+          let factory = (UIApplication.shared.delegate as? AppDelegate)?.reactNativeFactory
+    else { return }
     let window = UIWindow(windowScene: windowScene)
     self.window = window
     // SplatKitView loads absolute file paths, which src/App.tsx builds under Documents;
