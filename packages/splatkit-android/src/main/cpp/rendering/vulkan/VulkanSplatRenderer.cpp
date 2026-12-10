@@ -5,6 +5,7 @@
 #include <limits>
 
 #include "engine/TraceSection.h"
+#include "rendering/vulkan/layout/VulkanShStorage.h"
 #include "rendering/vulkan/layout/VulkanShaderTypes.h"
 #include "splatkit/rendering/LodThreshold.h"
 
@@ -75,6 +76,12 @@ void VulkanSplatRenderer::setVsync(bool vsync) {
   if (surface_.setVsync(vsync)) {
     rebuildPipelinesIfNeeded();
   }
+}
+
+std::uint64_t VulkanSplatRenderer::gpuBytes(const splat::LoadCost& cost) const {
+  splat::LoadCost drawn = cost;
+  drawn.drawCapacity = std::min<std::uint64_t>(cost.drawCapacity, VulkanFrameCompute::kMaxVisible);
+  return gpuWorldBytes(drawn, VulkanFrameCompute::kBytesPerDrawSplat, kVulkanShStorage);
 }
 
 DeviceCapabilities VulkanSplatRenderer::deviceCapabilities() const {

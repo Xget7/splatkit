@@ -39,6 +39,9 @@ class VulkanRadixSort {
     VkBuffer count = VK_NULL_HANDLE, status = VK_NULL_HANDLE;
   };
   static constexpr uint32_t kBlock = 2048, kMaxCapacity = 4'000'000;
+  // Device bytes reserve keeps in each frame slot per element of capacity: double-buffered keys
+  // and values, and a byte for the block histogram.
+  static constexpr VkDeviceSize kBytesPerElement = 2 * 2 * sizeof(uint32_t) + 1;
   static constexpr uint32_t kInvalidCount = 1;
   // kScatterLast is the scatter specialised to skip the keys on the final digit.
   enum Stage : uint32_t { kPrepare, kHistogram, kScan, kScatter, kScatterLast, kStageCount };

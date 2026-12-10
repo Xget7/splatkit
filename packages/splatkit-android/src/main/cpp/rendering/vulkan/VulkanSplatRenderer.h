@@ -44,6 +44,7 @@ class VulkanSplatRenderer final : public VulkanRenderer {
   void setVsync(bool vsync) override;
 
   DeviceCapabilities deviceCapabilities() const override;
+  std::uint64_t gpuBytes(const splat::LoadCost& cost) const override;
   bool applyRenderPolicy(const RenderPolicy& policy, std::string* reason) override;
 
   // True when a surface with pipelines is up.

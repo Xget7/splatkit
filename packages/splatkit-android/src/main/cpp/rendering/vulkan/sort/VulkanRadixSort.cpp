@@ -20,6 +20,8 @@ constexpr uint32_t kThreads = 128;
 constexpr uint32_t kDigitBits = 8;
 constexpr uint32_t kBuckets = 1u << kDigitBits;
 constexpr VkDeviceSize kWord = sizeof(uint32_t);
+static_assert(kBuckets * kWord <= VulkanRadixSort::kBlock,
+              "a block's histogram must fit the byte per element kBytesPerElement counts");
 // The scatter shader holds 4 masks and 3 base tables of kBuckets words each.
 constexpr uint32_t kScatterSharedBytes = (4 + 3) * kBuckets * sizeof(uint32_t);
 // The indirect dispatch arguments groupsX, groupsY and groupsZ, then the block count.

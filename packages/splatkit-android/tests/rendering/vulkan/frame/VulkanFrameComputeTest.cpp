@@ -146,7 +146,37 @@ void sharedPipelines(const test::VulkanTestContext& gpu, const splat::LodTree& t
   std::puts("PASS worlds built one after another share one pipeline set");
 }
 
+uint64_t allocatedBytes(const test::VulkanTestContext& gpu) {
+  VmaTotalStatistics statistics{};
+  vmaCalculateStatistics(gpu.context->allocator(), &statistics);
+  return statistics.total.statistics.allocationBytes;
+}
+
+// The memory guard counts kBytesPerDrawSplat for each splat a frame may draw. A flat world
+// leaves out the selection's index and fills half of each slot's histogram byte.
+void footprint(const test::VulkanTestContext& gpu) {
+  constexpr uint64_t kSplats = 1'000'000;
+  // The range lists, 1 MiB per frame slot, and the readbacks, counts and status words.
+  constexpr uint64_t kFixedBytes = 3ull << 20;
+  const auto pipelines = VulkanFrameCompute::Pipelines::compile(*gpu.context);
+  require(pipelines.has_value(), "compile the frame pipelines");
+  const uint64_t before = allocatedBytes(gpu);
+  auto created = VulkanFrameCompute::create(*gpu.context, *pipelines, kSplats);
+  require(static_cast<bool>(created), "create a GPU frame for a million splats");
+  const uint64_t taken = allocatedBytes(gpu) - before;
+  const uint64_t counted = kSplats * VulkanFrameCompute::kBytesPerDrawSplat;
+  std::printf("frame compute for %llu splats: %llu B allocated, %llu B counted\n",
+              static_cast<unsigned long long>(kSplats), static_cast<unsigned long long>(taken),
+              static_cast<unsigned long long>(counted));
+  require(taken <= counted + kFixedBytes, "the guard counts every per-splat buffer");
+  require(taken >= kSplats * (VulkanFrameCompute::kBytesPerDrawSplat - sizeof(uint32_t) -
+                              splatkit::kFramesInFlight),
+          "the guard counts no buffer the frame does not allocate");
+  std::puts("PASS the memory guard counts what a frame allocates per splat");
+}
+
 void tests(const test::VulkanTestContext& gpu) {
+  footprint(gpu);
   auto source = cloud(257);
   Inputs inputs(gpu, source);
   const std::vector<SplatRenderer::Range> ranges{{100, 40}, {0, 10}, {240, 17}};
