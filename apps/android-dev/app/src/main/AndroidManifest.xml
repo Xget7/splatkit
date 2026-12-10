@@ -4,6 +4,9 @@
     <application
         android:label="SplatKit Dev"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@android:drawable/sym_def_app_icon"
         android:appCategory="game"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <!-- Release builds stay profileable, so Perfetto records the library's trace sections. -->
