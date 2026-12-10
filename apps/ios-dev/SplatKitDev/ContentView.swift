@@ -29,7 +29,8 @@ struct ContentView: View {
                     Spacer()
                     HStack(alignment: .bottom) {
                         Joystick { forward, right in
-                            session.view.setWalkVelocity(forward: forward * walkSpeed, right: right * walkSpeed)
+                            session.view.setWalkVelocity(forward: forward * walkSpeed,
+                                                         right: right * walkSpeed)
                         }
                         Spacer()
                         controls
@@ -41,7 +42,8 @@ struct ContentView: View {
         .onAppear(perform: start)
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onChange(of: scenePhase) { _, phase in
-            UIApplication.shared.isIdleTimerDisabled = phase == .active && session.stoppedReason == nil && session.isScripted
+            UIApplication.shared.isIdleTimerDisabled =
+                phase == .active && session.stoppedReason == nil && session.isScripted
             switch phase {
             case .active: session.resume()
             case .inactive, .background: session.pause()
@@ -124,17 +126,20 @@ struct ContentView: View {
         }
         // Broadside to the truss, far enough to clear the solar arrays.
         if issMap {
-            view.lookAt(from: SIMD3<Float>(0, 35, 128), target: SIMD3<Float>(0, -2, -2), up: SIMD3<Float>(0, 1, 0))
+            view.lookAt(from: SIMD3<Float>(0, 35, 128), target: SIMD3<Float>(0, -2, -2),
+                        up: SIMD3<Float>(0, 1, 0))
         } else {
             view.cameraPose = CameraPose(x: 0, y: 0, z: 0, yaw: 0, pitch: 0)
         }
         if let pose = runFile.pose {
-            view.cameraPose = CameraPose(x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, pitch: pose.pitch)
+            view.cameraPose = CameraPose(x: pose.x, y: pose.y, z: pose.z,
+                                         yaw: pose.yaw, pitch: pose.pitch)
         }
         view.setMotionEnabled(false)
         session.motion = view.isMotionEnabled
         if issShot {
-            session.orbit = OrbitPath(view: view, settings: OrbitPath.Settings(pivot: SIMD3<Float>(0, -2, -2)), shot: session.shot)
+            let settings = OrbitPath.Settings(pivot: SIMD3<Float>(0, -2, -2))
+            session.orbit = OrbitPath(view: view, settings: settings, shot: session.shot)
         }
         if let run = runFile.run, run.orbit == nil {
             view.startBenchmark(seconds: Float(run.seconds))

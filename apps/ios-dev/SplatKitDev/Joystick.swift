@@ -10,18 +10,23 @@ struct Joystick: View {
     var body: some View {
         ZStack {
             Circle().fill(Color.white.opacity(0.12)).frame(width: radius * 2, height: radius * 2)
-            Circle().fill(Color.white.opacity(0.5)).frame(width: knobDiameter, height: knobDiameter).offset(offset)
+            Circle().fill(Color.white.opacity(0.5))
+                .frame(width: knobDiameter, height: knobDiameter)
+                .offset(offset)
         }
         .frame(width: radius * 2, height: radius * 2)
         .contentShape(Circle())
         .gesture(
             DragGesture(minimumDistance: 0)
-                .onChanged { g in
-                    var d = g.translation
-                    let len = hypot(d.width, d.height)
-                    if len > radius { d = CGSize(width: d.width / len * radius, height: d.height / len * radius) }
-                    offset = d
-                    onChange(Float(-d.height / radius), Float(d.width / radius))
+                .onChanged { drag in
+                    var stick = drag.translation
+                    let len = hypot(stick.width, stick.height)
+                    if len > radius {
+                        stick = CGSize(width: stick.width / len * radius,
+                                       height: stick.height / len * radius)
+                    }
+                    offset = stick
+                    onChange(Float(-stick.height / radius), Float(stick.width / radius))
                 }
                 .onEnded { _ in
                     offset = .zero

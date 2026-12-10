@@ -70,7 +70,9 @@ final class OrbitPath {
 
     private static let transitionSeconds: Float = 3
     /// Tour order and how long each leg holds before easing into the next.
-    private static let tourLegs: [(CameraShot, Float)] = [(.overview, 20), (.orbit, 24), (.detail, 36), (.flyby, 30)]
+    private static let tourLegs: [(CameraShot, Float)] = [
+        (.overview, 20), (.orbit, 24), (.detail, 36), (.flyby, 30)
+    ]
 
     private let view: SplatMetalView
     private let settings: Settings
@@ -159,7 +161,8 @@ final class OrbitPath {
             // High and far: the whole plan, arrays included, turning slowly.
             return .circle(160, elevation: 38, degreesPerSecond: 4)
         case .orbit:
-            return .circle(settings.radius, elevation: 16, degreesPerSecond: settings.degreesPerSecond)
+            return .circle(settings.radius, elevation: 16,
+                           degreesPerSecond: settings.degreesPerSecond)
         case .detail:
             // 64 m across the truss hugs the modules; 86 m along it clears the arrays' boxes
             // (|X| 30-66 m, Z -28-45 m) at every azimuth. The eye bobs and the target drifts.
@@ -177,7 +180,8 @@ final class OrbitPath {
                     let pose = self.pose(of: leg.0, at: t)
                     // Ease the last seconds of a leg into the next leg's opening pose.
                     let next = Self.tourLegs[(index + 1) % Self.tourLegs.count].0
-                    let blend = Self.ease((t - (leg.1 - Self.transitionSeconds)) / Self.transitionSeconds)
+                    let transitionStart = leg.1 - Self.transitionSeconds
+                    let blend = Self.ease((t - transitionStart) / Self.transitionSeconds)
                     return Pose.mix(pose, self.pose(of: next, at: 0), blend)
                 }
                 t -= leg.1
@@ -191,7 +195,8 @@ final class OrbitPath {
         let x = pose.alongTruss * sin(azimuth)
         let z = pose.acrossTruss * cos(azimuth)
         let elevation = pose.elevation * .pi / 180
-        let eye = SIMD3<Float>(x * cos(elevation), simd_length(SIMD2<Float>(x, z)) * sin(elevation), z * cos(elevation))
+        let height = simd_length(SIMD2<Float>(x, z)) * sin(elevation)
+        let eye = SIMD3<Float>(x * cos(elevation), height, z * cos(elevation))
         let focus = settings.pivot + SIMD3<Float>(pose.drift, 0, 0)
         view.lookAt(from: settings.pivot + eye, target: focus, up: SIMD3<Float>(0, 1, 0))
     }

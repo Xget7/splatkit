@@ -3,10 +3,12 @@ import SwiftUI
 /// The live render card: frame rate with its recent history, then what the frame costs.
 /// Frame rate and tails count frames the display showed, not frames submitted.
 struct RenderStatsCard: View {
+    private static let panel = RoundedRectangle(cornerRadius: 12, style: .continuous)
+
     @ObservedObject var session: SplatSession
 
     var body: some View {
-        let s = session.stats
+        let stats = session.stats
         // The engine skips frames while nothing moves: no frame shown is a still view, not 0 fps.
         let idle = session.isIdle
         VStack(alignment: .leading, spacing: 6) {
@@ -15,11 +17,11 @@ struct RenderStatsCard: View {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         // Digits roll between readings; Idle replaces them outright, and no other
                         // text in the card animates, so an old value never shows through a new one.
-                        Text(idle ? "Idle" : String(format: "%.0f", s.fps))
+                        Text(idle ? "Idle" : String(format: "%.0f", stats.fps))
                             .font(.system(size: 22, weight: .semibold, design: .rounded))
                             .monospacedDigit()
                             .contentTransition(.numericText())
-                            .animation(.easeOut(duration: 0.25), value: s.fps)
+                            .animation(.easeOut(duration: 0.25), value: stats.fps)
                             .id(idle)
                             .transition(.identity)
                         if !idle {
@@ -29,8 +31,10 @@ struct RenderStatsCard: View {
                         }
                     }
                     HStack(spacing: 5) {
-                        Circle().fill(idle ? Color.gray : fpsColor(s.fps)).frame(width: 5, height: 5)
-                        Text(idle ? "no redraw" : String(format: "%.1f ms", s.frameMillis))
+                        Circle()
+                            .fill(idle ? Color.gray : fpsColor(stats.fps))
+                            .frame(width: 5, height: 5)
+                        Text(idle ? "no redraw" : String(format: "%.1f ms", stats.frameMillis))
                             .font(.system(size: 9, weight: .medium))
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
@@ -43,11 +47,12 @@ struct RenderStatsCard: View {
             Divider().overlay(Color.white.opacity(0.15))
 
             VStack(alignment: .leading, spacing: 3) {
-                StatRow(label: "p95 / 1% low", value: s.presentTiming
-                        ? String(format: "%.0f ms / %.0f", s.frameMillisP95, s.lowFps) : "-")
-                StatRow(label: "Drawn", value: compact(s.drawnSplatCount))
-                StatRow(label: "Scene", value: compact(s.loadedSplatCount))
-                StatRow(label: "GPU/sort", value: String(format: "%.0f/%.0f ms", s.gpuMillis, s.sortMillis))
+                let tails = String(format: "%.0f ms / %.0f", stats.frameMillisP95, stats.lowFps)
+                StatRow(label: "p95 / 1% low", value: stats.presentTiming ? tails : "-")
+                StatRow(label: "Drawn", value: compact(stats.drawnSplatCount))
+                StatRow(label: "Scene", value: compact(stats.loadedSplatCount))
+                let gpuAndSort = String(format: "%.0f/%.0f ms", stats.gpuMillis, stats.sortMillis)
+                StatRow(label: "GPU/sort", value: gpuAndSort)
                 StatRow(label: "Res", value: session.resolutionText)
                 StatRow(label: "Pipe", value: session.pipelineText)
                 StatRow(label: "Thermal", value: session.thermalText)
@@ -57,8 +62,8 @@ struct RenderStatsCard: View {
         .padding(.horizontal, 9)
         .padding(.vertical, 7)
         .frame(width: 148, alignment: .leading)
-        .background(.ultraThinMaterial.opacity(0.75), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.1)))
+        .background(.ultraThinMaterial.opacity(0.75), in: Self.panel)
+        .overlay(Self.panel.strokeBorder(Color.white.opacity(0.1)))
         .environment(\.colorScheme, .dark)
         .allowsHitTesting(false)
         .accessibilityIdentifier("splat.stats")
@@ -101,7 +106,8 @@ private struct FpsSparkline: View {
         GeometryReader { geometry in
             let size = geometry.size
             let point = { (index: Int, fps: Float) -> CGPoint in
-                let x = samples.count > 1 ? size.width * CGFloat(index) / CGFloat(samples.count - 1) : 0
+                let step = samples.count > 1 ? size.width / CGFloat(samples.count - 1) : 0
+                let x = step * CGFloat(index)
                 let y = size.height * (1 - CGFloat(min(max(fps, 0), 60) / 60))
                 return CGPoint(x: x, y: y)
             }
@@ -114,18 +120,25 @@ private struct FpsSparkline: View {
                 if samples.count > 1 {
                     Path { path in
                         path.move(to: CGPoint(x: 0, y: size.height))
-                        for (index, fps) in samples.enumerated() { path.addLine(to: point(index, fps)) }
+                        for (index, fps) in samples.enumerated() {
+                            path.addLine(to: point(index, fps))
+                        }
                         path.addLine(to: CGPoint(x: size.width, y: size.height))
                         path.closeSubpath()
                     }
-                    .fill(LinearGradient(colors: [Color.green.opacity(0.35), Color.green.opacity(0)],
+                    .fill(LinearGradient(colors: [.green.opacity(0.35), .green.opacity(0)],
                                          startPoint: .top, endPoint: .bottom))
                     Path { path in
                         for (index, fps) in samples.enumerated() {
-                            index == 0 ? path.move(to: point(index, fps)) : path.addLine(to: point(index, fps))
+                            if index == 0 {
+                                path.move(to: point(index, fps))
+                            } else {
+                                path.addLine(to: point(index, fps))
+                            }
                         }
                     }
-                    .stroke(Color.green, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                    .stroke(Color.green,
+                            style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
                 }
             }
         }
@@ -144,7 +157,9 @@ struct CapsulePicker<Item: Identifiable & Hashable>: View {
             ForEach(items) { item in
                 let selected = item == selection
                 Button {
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { selection = item }
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                        selection = item
+                    }
                 } label: {
                     Text(title(item))
                         .font(.system(size: 11, weight: .semibold, design: .rounded))
@@ -153,7 +168,9 @@ struct CapsulePicker<Item: Identifiable & Hashable>: View {
                         .padding(.vertical, 5)
                         .background {
                             if selected {
-                                Capsule().fill(Color.white).matchedGeometryEffect(id: "highlight", in: highlight)
+                                Capsule()
+                                    .fill(Color.white)
+                                    .matchedGeometryEffect(id: "highlight", in: highlight)
                             }
                         }
                         .contentShape(Capsule())

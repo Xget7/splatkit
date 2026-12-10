@@ -16,15 +16,21 @@ struct RunSample: CustomTestStringConvertible, Sendable {
         .standardized
 
     static func load() throws -> [RunSample] {
-        let cases = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [[String: Any]] ?? []
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: file))
+        let cases = json as? [[String: Any]] ?? []
         return try cases.map { sample in
             RunSample(
                 name: sample["name"] as? String ?? "",
-                document: try JSONSerialization.data(withJSONObject: sample["run"] ?? NSNull(), options: [.fragmentsAllowed]),
+                document: try JSONSerialization.data(
+                    withJSONObject: sample["run"] ?? NSNull(), options: [.fragmentsAllowed]),
                 iosError: sample["ios_error"] as? String ?? sample["error"] as? String
             )
         }
     }
+}
+
+private func decode(_ json: String) throws -> RunFile {
+    try RunFile(json: Data(json.utf8))
 }
 
 private func error(of decode: () throws -> RunFile) -> RunFileError? {
@@ -37,6 +43,10 @@ private func error(of decode: () throws -> RunFile) -> RunFileError? {
         Issue.record("not a RunFileError: \(error)")
         return nil
     }
+}
+
+private func error(decoding json: String) -> RunFileError? {
+    error { try decode(json) }
 }
 
 private func runArguments(_ json: String) -> [String] {
@@ -52,7 +62,8 @@ private func runArguments(_ json: String) -> [String] {
     func sample(_ sample: RunSample) throws {
         if let expected = sample.iosError {
             let failure = error { try RunFile(json: sample.document) }
-            #expect(failure?.keyPath == expected, "\(failure.map(String.init(describing:)) ?? "decoded")")
+            #expect(failure?.keyPath == expected,
+                    "\(failure.map(String.init(describing:)) ?? "decoded")")
         } else {
             #expect(throws: Never.self) { try RunFile(json: sample.document) }
         }
@@ -61,78 +72,91 @@ private func runArguments(_ json: String) -> [String] {
 
 @Suite struct RunFileDecodingTests {
     @Test func decodesEveryField() throws {
-        let run = try RunFile(json: Data("""
+        let run = try decode("""
             {"schema_version": 1,
              "world": {"file": "house.spz", "source_frame": "RDF", "collider": "house.glb"},
-             "renderer": {"quality": "ultra", "budget": 0, "subpixel": 0.5, "lod_error_pixels": 0.5, "lod_splat_limit": 1000000},
+             "renderer": {"quality": "ultra", "budget": 0, "subpixel": 0.5,
+                          "lod_error_pixels": 0.5, "lod_splat_limit": 1000000},
              "pose": [0, 1.2, 3, -1.57, 0.1],
-             "run": {"seconds": 12.5, "orbit": {"anchor": [0, 1, 0], "degrees": -120}, "capture_at": 4, "monitor": true}}
-            """.utf8))
-        #expect(run.world == RunFile.World(file: "house.spz", sourceFrame: "RDF", collider: "house.glb"))
+             "run": {"seconds": 12.5, "orbit": {"anchor": [0, 1, 0], "degrees": -120},
+                     "capture_at": 4, "monitor": true}}
+            """)
+        let world = RunFile.World(file: "house.spz", sourceFrame: "RDF", collider: "house.glb")
+        #expect(run.world == world)
         #expect(run.world?.streamsTiles == false)
-        #expect(run.renderer == RunFile.Renderer(quality: .ultra, budget: 0, subpixel: 0.5, lodErrorPixels: 0.5, lodSplatLimit: 1_000_000))
+        let renderer = RunFile.Renderer(quality: .ultra, budget: 0, subpixel: 0.5,
+                                        lodErrorPixels: 0.5, lodSplatLimit: 1_000_000)
+        #expect(run.renderer == renderer)
         #expect(run.pose == RunFile.Pose(x: 0, y: 1.2, z: 3, yaw: -1.57, pitch: 0.1))
-        #expect(run.run == RunFile.Run(seconds: 12.5, orbit: RunFile.Orbit(anchor: SIMD3(0, 1, 0), degrees: -120), captureAt: 4, monitor: true))
+        let orbit = RunFile.Orbit(anchor: SIMD3(0, 1, 0), degrees: -120)
+        #expect(run.run == RunFile.Run(seconds: 12.5, orbit: orbit, captureAt: 4, monitor: true))
     }
 
     @Test func aJsonWorldStreamsTiles() throws {
-        let run = try RunFile(json: Data(#"{"schema_version": 1, "world": {"file": "city/tileset.JSON"}}"#.utf8))
+        let run = try decode(#"{"schema_version": 1, "world": {"file": "city/tileset.JSON"}}"#)
         #expect(run.world?.streamsTiles == true)
     }
 
     @Test func errorsNameTheKeyAndTheProblem() {
-        let misspelt = error { try RunFile(json: Data(#"{"schema_version": 1, "renderer": {"lod_eror_pixels": 0.5}}"#.utf8)) }
+        let misspelt = error(
+            decoding: #"{"schema_version": 1, "renderer": {"lod_eror_pixels": 0.5}}"#)
         #expect(misspelt?.description == "renderer.lod_eror_pixels: unknown key")
-        let text = error { try RunFile(json: Data(#"{"schema_version": 1, "renderer": {"subpixel": "1.o"}}"#.utf8)) }
+        let text = error(decoding: #"{"schema_version": 1, "renderer": {"subpixel": "1.o"}}"#)
         #expect(text?.description == "renderer.subpixel: expected a number")
-        let missing = error { try RunFile(json: Data(#"{"schema_version": 1, "run": {"orbit": {"degrees": 90}, "seconds": 3}}"#.utf8)) }
+        let missing = error(
+            decoding: #"{"schema_version": 1, "run": {"orbit": {"degrees": 90}, "seconds": 3}}"#)
         #expect(missing?.description == "run.orbit.anchor: required")
     }
 
     @Test func rejectsANumberForABoolean() {
-        let failure = error { try RunFile(json: Data(#"{"schema_version": 1, "run": {"seconds": 3, "monitor": 1}}"#.utf8)) }
+        let failure = error(
+            decoding: #"{"schema_version": 1, "run": {"seconds": 3, "monitor": 1}}"#)
         #expect(failure?.keyPath == "run.monitor")
     }
 
     @Test func rejectsABooleanForANumber() {
-        let failure = error { try RunFile(json: Data(#"{"schema_version": 1, "renderer": {"subpixel": true}}"#.utf8)) }
+        let failure = error(decoding: #"{"schema_version": 1, "renderer": {"subpixel": true}}"#)
         #expect(failure?.keyPath == "renderer.subpixel")
     }
 
     @Test func rejectsNullForAValue() {
-        let failure = error { try RunFile(json: Data(#"{"schema_version": 1, "renderer": {"budget": null}}"#.utf8)) }
+        let failure = error(decoding: #"{"schema_version": 1, "renderer": {"budget": null}}"#)
         #expect(failure?.keyPath == "renderer.budget")
     }
 
     @Test func rejectsAnEmptyWorldFile() {
-        let failure = error { try RunFile(json: Data(#"{"schema_version": 1, "world": {"file": ""}}"#.utf8)) }
+        let failure = error(decoding: #"{"schema_version": 1, "world": {"file": ""}}"#)
         #expect(failure?.keyPath == "world.file")
     }
 
     @Test func rejectsASectionThatIsNotAnObject() {
-        let failure = error { try RunFile(json: Data(#"{"schema_version": 1, "run": 30}"#.utf8)) }
+        let failure = error(decoding: #"{"schema_version": 1, "run": 30}"#)
         #expect(failure?.keyPath == "run")
     }
 
     @Test func rejectsADocumentThatIsNotAnObject() {
-        #expect(error { try RunFile(json: Data("[1]".utf8)) } != nil)
-        #expect(error { try RunFile(json: Data("{".utf8)) } != nil)
+        #expect(error(decoding: "[1]") != nil)
+        #expect(error(decoding: "{") != nil)
     }
 
     @Test func rejectsANegativeCaptureTime() {
-        let failure = error { try RunFile(json: Data(#"{"schema_version": 1, "run": {"seconds": 3, "capture_at": -1}}"#.utf8)) }
+        let failure = error(
+            decoding: #"{"schema_version": 1, "run": {"seconds": 3, "capture_at": -1}}"#)
         #expect(failure?.keyPath == "run.capture_at")
     }
 
     @Test func rejectsASplatLimitPastThirtyTwoBits() {
-        let failure = error { try RunFile(json: Data(#"{"schema_version": 1, "renderer": {"lod_splat_limit": 4294967296}}"#.utf8)) }
+        let failure = error(
+            decoding: #"{"schema_version": 1, "renderer": {"lod_splat_limit": 4294967296}}"#)
         #expect(failure?.keyPath == "renderer.lod_splat_limit")
     }
 
     @Test func encodesTheAcceptedDocumentCompactly() throws {
-        let run = try RunFile(json: Data(#"{"schema_version": 1, "renderer": {"quality": "fast"}, "run": {"seconds": 2}}"#.utf8))
-        #expect(run.compactJSON == #"{"renderer":{"quality":"fast"},"run":{"seconds":2},"schema_version":1}"#)
-        #expect(try RunFile(json: Data(run.compactJSON.utf8)) == run)
+        let run = try decode(
+            #"{"schema_version": 1, "renderer": {"quality": "fast"}, "run": {"seconds": 2}}"#)
+        let compact = #"{"renderer":{"quality":"fast"},"run":{"seconds":2},"schema_version":1}"#
+        #expect(run.compactJSON == compact)
+        #expect(try decode(run.compactJSON) == run)
     }
 }
 
@@ -144,37 +168,45 @@ private func runArguments(_ json: String) -> [String] {
     }
 
     @Test func systemArgumentsAreIgnored() throws {
-        let run = try RunFile(arguments: ["/path/SplatKitDev", "-NSDocumentRevisionsDebugMode", "YES"])
+        let run = try RunFile(
+            arguments: ["/path/SplatKitDev", "-NSDocumentRevisionsDebugMode", "YES"])
         #expect(run == RunFile())
     }
 
     @Test func runArgumentCarriesTheDocument() throws {
-        let run = try RunFile(arguments: runArguments(#"{"schema_version": 1, "run": {"seconds": 30}}"#))
+        let arguments = runArguments(#"{"schema_version": 1, "run": {"seconds": 30}}"#)
+        let run = try RunFile(arguments: arguments)
         #expect(run.run?.seconds == 30)
     }
 
     @Test func anOldFlagNamesItself() {
-        let failure = error { try RunFile(arguments: ["/path/SplatKitDev", "--world", "scene.lodsplat"]) }
+        let failure = error {
+            try RunFile(arguments: ["/path/SplatKitDev", "--world", "scene.lodsplat"])
+        }
         #expect(failure == .unknownArgument("--world"))
         #expect(failure?.description == "unknown argument --world; pass settings in --run")
     }
 
     @Test func anOldFlagNextToARunFails() {
-        let failure = error { try RunFile(arguments: runArguments(#"{"schema_version": 1}"#) + ["--hud", "0"]) }
+        let arguments = runArguments(#"{"schema_version": 1}"#) + ["--hud", "0"]
+        let failure = error { try RunFile(arguments: arguments) }
         #expect(failure == .unknownArgument("--hud"))
     }
 
     @Test func runWithoutAValueFails() {
-        #expect(error { try RunFile(arguments: ["/path/SplatKitDev", RunFile.argument]) } == .missingDocument)
+        let failure = error { try RunFile(arguments: ["/path/SplatKitDev", RunFile.argument]) }
+        #expect(failure == .missingDocument)
     }
 
     @Test func runTwiceFails() {
         let json = #"{"schema_version": 1}"#
-        #expect(error { try RunFile(arguments: runArguments(json) + [RunFile.argument, json]) } == .repeatedArgument)
+        let arguments = runArguments(json) + [RunFile.argument, json]
+        #expect(error { try RunFile(arguments: arguments) } == .repeatedArgument)
     }
 
     @Test func anInvalidRunDocumentFails() {
-        let failure = error { try RunFile(arguments: runArguments(#"{"schema_version": 1, "hud": false}"#)) }
+        let arguments = runArguments(#"{"schema_version": 1, "hud": false}"#)
+        let failure = error { try RunFile(arguments: arguments) }
         #expect(failure?.keyPath == "hud")
     }
 }
