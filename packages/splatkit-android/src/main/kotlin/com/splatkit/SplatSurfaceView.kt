@@ -1,5 +1,6 @@
 package com.splatkit
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -485,5 +486,7 @@ class SplatSurfaceView @JvmOverloads constructor(context: Context, attrs: Attrib
         renderThread.surfaceDestroyed()
     }
 
+    // Dragging turns the camera; the view has no click action for performClick to run.
+    @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean = touch.onTouchEvent(event)
 }

@@ -1,5 +1,6 @@
 package com.splatkit.ui
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -52,6 +53,8 @@ class JoystickView @JvmOverloads constructor(context: Context, attrs: AttributeS
         canvas.drawCircle(cx + knobX * travel, cy - knobY * travel, knobRadius, knobPaint)
     }
 
+    // A drag sets the stick; it has no click action for performClick to run.
+    @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
