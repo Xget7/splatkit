@@ -44,6 +44,9 @@ Read the changelog of the version you install: [Android and engine](https://gith
    The default 16-bit sort keys tie every depth past 65,536 times the near plane, so a world deeper than that needs a sort depth of 32.
 9. The splat budget tops out at 4,000,000, SH degree runs 0 to 3 and render scale 0.1 to 2.
    `maxFramesPerSecond` at 60 halves the GPU work on a 120 Hz panel.
+   A nearer far plane trims sort and draw work in a scene that reaches far: splats whose centre lies past it are neither sorted nor drawn, and vanish, so set it where that is hidden.
+   Level of detail selection ignores the far plane, so splats past it still count against the splat budget; the saving has not been measured.
+   Set it with `setLens(LensSettings(depthRange = DepthRange(near, far)))` on Android, `setLens(LensSettings(depthRange: DepthRange(nearPlane: near, farPlane: far)))` on iOS, or `nearPlane` and `farPlane` together on the React Native world request; a `near` of 0.05 keeps the default.
 10. A terminal GPU failure stops rendering; recreate the view to recover.
     A device that cannot sort on the GPU fails every load with `renderer lacks GPU sort support`.
 11. Judge performance on a physical device.
