@@ -1,0 +1,42 @@
+name: retry
+
+# A job GitHub could not give a runner ends cancelled without running a step, which turns the
+# push red and holds the release and mirror gates until their deadline although no code failed.
+# Rerun such a run's failed jobs; scripts/retry-runner-failures.sh decides which runs qualify
+# and how often. This trigger needs the workflow on the default branch, which also means it
+# reruns pull request checks. A workflow is retried only once it is listed here.
+on:
+  workflow_run:
+    workflows:
+      - splatkit-android
+      - splat-core
+      - splatkit-engine
+      - splatkit-rn-contract
+      - splatkit-ios
+      - ios-package
+      - lint
+      - lint-ts
+      - mirror
+      - release
+    types: [completed]
+
+# The attempts of one run arrive one at a time.
+concurrency:
+  group: retry-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  rerun:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      checks: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/retry-runner-failures.sh
+      - name: Rerun the jobs that got no runner
+        run: scripts/retry-runner-failures.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
