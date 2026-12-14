@@ -26,8 +26,7 @@ while :; do
     workflow=${workflows[$index]}
     line=$(gh api \
       "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$sha&per_page=1" \
-      --jq '.workflow_runs[0] // {} | \
-        "\(.status // "missing") \(.conclusion // "") \(.run_attempt // "")"' \
+      --jq '.workflow_runs[0] // {} | "\(.status // "missing") \(.conclusion // "") \(.run_attempt // "")"' \
       2>/dev/null || echo "unknown ")
     status=${line%% *}
     rest=${line#* }

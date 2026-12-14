@@ -6,19 +6,30 @@ import unittest
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 
-# Stands in for gh: each call answers with the next line of $WAIT_STATES, which holds the
-# status, conclusion and attempt a run went through, and drops it; the last line repeats.
+# Stands in for gh: each call answers with the run in the next line of $WAIT_STATES (status,
+# conclusion and attempt, "-" for none, or "missing") and drops it; the last line repeats. The script's --jq
+# filter runs for real through jq, so an expression gh would reject fails the test.
 GH = """#!/usr/bin/env python3
+import json
 import os
+import subprocess
 import sys
 
-url = sys.argv[sys.argv.index("api") + 1]
+args = sys.argv[1:]
+url = [arg for arg in args[args.index("api") + 1:] if "/" in arg][0]
 assert "workflows/ios.yml/runs" in url, url
 with open(os.environ["WAIT_STATES"]) as states:
     lines = states.read().splitlines()
 with open(os.environ["WAIT_STATES"], "w") as states:
     states.write("\\n".join(lines[1:]) + "\\n")
-print(lines[0])
+status, conclusion, attempt = (lines[0].split() + ["-", "-"])[:3]
+conclusion = "" if conclusion == "-" else conclusion
+run = {} if status == "missing" else {
+    "status": status, "conclusion": conclusion, "run_attempt": int(attempt)}
+response = json.dumps({"workflow_runs": [run]})
+sys.stdout.write(subprocess.run(
+    ["jq", "-r", args[args.index("--jq") + 1]], input=response,
+    capture_output=True, text=True, check=True).stdout)
 """
 
 SLEEP = """#!/usr/bin/env python3
@@ -54,7 +65,7 @@ def wait(states, grace=60, timeout=600):
 
 class TestWaitForChecks(unittest.TestCase):
     def test_a_run_rerun_after_failing_is_waited_for(self):
-        result = wait(["completed failure 1", "in_progress  2", "completed success 2"])
+        result = wait(["completed failure 1", "in_progress - 2", "completed success 2"])
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("All required workflows succeeded", result.stdout)
 
@@ -72,8 +83,12 @@ class TestWaitForChecks(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("ios.yml concluded failure on abc123", result.stdout)
 
+    def test_a_run_that_does_not_exist_yet_is_waited_for(self):
+        result = wait(["missing", "in_progress - 1", "completed success 1"])
+        self.assertEqual(result.returncode, 0, result.stdout)
+
     def test_a_run_that_stays_unfinished_times_out(self):
-        result = wait(["in_progress  1"], timeout=0)
+        result = wait(["in_progress - 1"], timeout=0)
         self.assertEqual(result.returncode, 1)
         self.assertIn("timed out waiting for: ios.yml(in_progress)", result.stdout)
 
