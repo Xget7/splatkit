@@ -20,6 +20,7 @@ Android and React Native tags are automated; the iOS release upload below create
    If it changed, it publishes to Maven Central, tags the commit and opens a GitHub release.
 3. The React Native mirror's own `publish.yml` asks npm whether `package.json`'s version exists.
    If it does not, it publishes with provenance, tags and releases.
+4. `mirror.yml` and `release.yml` both wait for the test workflows of the pushed commit before they publish; when GitHub gives a job no runner, `retry.yml` reruns it and they wait for that rerun.
 
 Both publish steps are no-ops when the version did not move, so an ordinary merge is safe.
 An Android bump also updates the version named in `README.md`, `AGENTS.md` and `packages/splatkit-android/README.md`.

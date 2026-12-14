@@ -52,6 +52,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           WAIT_WORKFLOWS: android.yml core.yml engine.yml ios.yml rn-contract.yml
           WAIT_SHA: ${{ env.MIRROR_SHA }}
+          # Up to three attempts, each queued for as long as GitHub holds a job without a runner.
+          WAIT_TIMEOUT_SECONDS: 4500
 
       # Without this the failure is an opaque git authentication error four steps later.
       - name: Check the mirror token exists
