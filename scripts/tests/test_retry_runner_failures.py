@@ -13,11 +13,12 @@ SUPERSEDED = "Canceling since a higher priority waiting request for 'lint' exist
 STEP_FAILED = "Process completed with exit code 1."
 
 # Stands in for gh with a scripted run: $RETRY_WORLD holds its attempt, its jobs and each job's
-# annotations, and every rerun request is appended to $RETRY_POSTS. It answers in the shape the
-# script's --jq asks for.
+# annotations, and every rerun request is appended to $RETRY_POSTS. The script's --jq filters
+# run for real through jq, so an expression gh would reject fails the test.
 GH = """#!/usr/bin/env python3
 import json
 import os
+import subprocess
 import sys
 
 args = sys.argv[1:]
@@ -29,16 +30,19 @@ if method == "POST":
     assert url.endswith("/rerun-failed-jobs"), url
     with open(os.environ["RETRY_POSTS"], "a") as posts:
         posts.write(url + "\\n")
-elif url.endswith("/jobs?per_page=100"):
-    for job in world["jobs"]:
-        if job["conclusion"] in ("failure", "cancelled"):
-            print(job["id"])
-elif "/check-runs/" in url:
-    for note in world["annotations"].get(url.split("/check-runs/")[1].split("/")[0], []):
-        print(note)
 else:
-    assert url.endswith("/actions/runs/42"), url
-    print(world["attempt"])
+    if url.endswith("/jobs?per_page=100"):
+        response = {"jobs": world["jobs"]}
+    elif "/check-runs/" in url:
+        response = world["annotations"].get(url.split("/check-runs/")[1].split("/")[0], [])
+    else:
+        assert url.endswith("/actions/runs/42"), url
+        response = {"run_attempt": world["attempt"]}
+    expression = subprocess.run(
+        ["jq", "-r", args[args.index("--jq") + 1]], input=json.dumps(response),
+        capture_output=True, text=True)
+    sys.stdout.write(expression.stdout)
+    sys.exit(expression.returncode)
 """
 
 
